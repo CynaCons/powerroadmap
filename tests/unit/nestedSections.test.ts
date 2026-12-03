@@ -11,7 +11,7 @@ import {
   sectionIds,
   visibleRowsOf,
 } from '../../src/layout/rowTree';
-import { dropIndex } from '../../src/renderer/RowGutter';
+import { dropIndex, sectionRails, hiddenRowCount } from '../../src/renderer/RowGutter';
 
 /**
  * Sections inside sections (SRS-LAY-062 .. SRS-LAY-065).
@@ -151,5 +151,27 @@ describe('re-parenting puts the row at the foot of its new section', () => {
     expect(nestIndex(tree(), 'other', 'web')).toBe(4);
     // Move `other` into `prog`: after ops = 5.
     expect(nestIndex(tree(), 'other', 'prog')).toBe(5);
+  });
+});
+
+describe('the row panel reads at a glance (SRS-LAY-067, SRS-LAY-068)', () => {
+  it('each open section draws a rail to the foot of its last visible row', () => {
+    const rows = tree();
+    const vis = visibleRowsOf(rows);
+    const heights = vis.map(() => 36);
+    const offsets = vis.map((_, i) => i * 36);
+    const rails = sectionRails(rows, vis, offsets, heights);
+    expect(rails.map((r) => [r.id, r.depth])).toEqual([['prog', 0], ['web', 1]]);
+    // prog runs to the foot of ops (index 4), web to the foot of api (index 3).
+    expect(rails[0].y2).toBe(4 * 36 + 36 - 6);
+    expect(rails[1].y2).toBe(3 * 36 + 36 - 6);
+  });
+
+  it('a collapsed section draws no rail and counts the work rows it hides', () => {
+    const rows = tree().map((r) => (r.id === 'prog' ? { ...r, collapsed: true } : r));
+    const vis = visibleRowsOf(rows);
+    expect(sectionRails(rows, vis, vis.map((_, i) => i * 36), vis.map(() => 36))).toEqual([]);
+    // ui, api, ops — the sub-section heading `web` is not a row of work.
+    expect(hiddenRowCount(rows, 'prog')).toBe(3);
   });
 });

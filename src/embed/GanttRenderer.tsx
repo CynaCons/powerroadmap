@@ -12,7 +12,7 @@
 
 import type { CSSProperties } from 'react';
 import type { GanttDocument, GridDelimiter } from '../types/document';
-import { layoutDocument } from '../layout/engine';
+import { layoutDocument, ROW_HEIGHT } from '../layout/engine';
 import { buildAxis, dateToX } from '../layout/timeAxis';
 import { computeCriticalPath } from '../layout/criticalPath';
 import { diffDays, addDays, todayISO } from '../utils/dates';
@@ -207,7 +207,7 @@ export function GanttRenderer({ document, width, height, options = {} }: GanttRe
           <g key={row.id} transform={`translate(0 ${layout.rowOffsets[i]})`}>
             <text
               x={x}
-              y={layout.rowHeights[i] / 2 + 4}
+              y={ROW_HEIGHT / 2 + 4}
               fill="var(--pp-text, #0b0c0f)"
               fontSize={11}
               fontWeight={500}

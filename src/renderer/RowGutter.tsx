@@ -3,8 +3,73 @@ import type { Row } from '../types/document';
 import { useDocumentStore } from '../stores/documentStore';
 import { useIsSelected } from '../stores/selectionStore';
 import { InlineLabel } from '../app/InlineLabel';
-import { truncateToGutter, nameX, levelShift, RIGHT_PAD } from '../layout/gutterWidth';
-import { depthMap, parentMap, sectionIds, subtreeIds } from '../layout/rowTree';
+import { truncateToGutter, nameX, levelShift, RIGHT_PAD, HIDDEN_COUNT_ROOM } from '../layout/gutterWidth';
+import { depthMap, parentMap, sectionIds, subtreeIds, descendantIds } from '../layout/rowTree';
+import { ROW_HEIGHT } from '../layout/engine';
+
+/**
+ * Where a row's name, chevron and spine sit vertically: the centre of its
+ * FIRST lane, not of the whole row (SRS-LAY-066).
+ *
+ * A row whose bars overlap stacks them into lanes and grows, and the name used
+ * to sit at the middle of that taller box &mdash; between the bars, level with
+ * neither. Lane 0 is where the row's first bar is drawn, so the name now reads
+ * across to it.
+ */
+const LANE_MID = ROW_HEIGHT / 2;
+
+
+/**
+ * How many rows a collapsed section is hiding: the rows that carry work, at
+ * any depth, not the sub-section headings between them (SRS-LAY-068).
+ */
+export function hiddenRowCount(allRows: Row[], sectionId: string): number {
+  const below = descendantIds(allRows, sectionId);
+  const sections = sectionIds(allRows);
+  let n = 0;
+  for (const id of below) if (!sections.has(id)) n += 1;
+  return n;
+}
+
+/**
+ * The rail each open section draws down its own rows (SRS-LAY-067): from just
+ * under its heading to the foot of its last visible row. Pure, so the extent
+ * is checkable without a browser.
+ */
+export interface SectionRail {
+  id: string;
+  depth: number;
+  y1: number;
+  y2: number;
+}
+
+export function sectionRails(
+  allRows: Row[],
+  visible: Row[],
+  rowOffsets: number[],
+  rowHeights: number[],
+): SectionRail[] {
+  const sections = sectionIds(allRows);
+  const depth = depthMap(allRows);
+  const rails: SectionRail[] = [];
+  visible.forEach((row, i) => {
+    if (!sections.has(row.id) || row.collapsed) return;
+    const inside = descendantIds(allRows, row.id);
+    let last = -1;
+    for (let j = i + 1; j < visible.length; j++) {
+      if (inside.has(visible[j].id)) last = j;
+      else break;
+    }
+    if (last < 0) return;
+    rails.push({
+      id: row.id,
+      depth: depth.get(row.id) ?? 0,
+      y1: rowOffsets[i] + LANE_MID + 9,
+      y2: rowOffsets[last] + rowHeights[last] - 6,
+    });
+  });
+  return rails;
+}
 
 interface Props {
   rows: Row[];
@@ -122,13 +187,38 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
     for (const row of rows) {
       const group = sections.has(row.id);
       const x = nameX(depth.get(row.id) ?? 0, group);
-      out.set(row.id, truncateToGutter(row.label, width - x - RIGHT_PAD, group ? 12 : 11, group));
+      const room = group && row.collapsed ? HIDDEN_COUNT_ROOM : 0;
+      out.set(row.id, truncateToGutter(row.label, width - x - RIGHT_PAD - room, group ? 12 : 11, group));
     }
     return out;
   }, [rows, width, sections, depth]);
 
+  const rails = useMemo(
+    () => sectionRails(allRows, rows, rowOffsets, rowHeights),
+    [allRows, rows, rowOffsets, rowHeights],
+  );
+
   return (
     <g>
+      {/* Each open section's rail, under the rows so a click still lands on
+          the row. It is what makes the extent of a section, and the level of
+          a sub-section, readable without counting indents (SRS-LAY-067). */}
+      <g pointerEvents="none">
+        {rails.map((r) => (
+          <line
+            key={`rail-${r.id}`}
+            data-pp-rail={r.id}
+            x1={11.5 + levelShift(r.depth, true)}
+            x2={11.5 + levelShift(r.depth, true)}
+            y1={r.y1}
+            y2={r.y2}
+            stroke={groupColor.get(r.id) ?? 'var(--color-text-soft)'}
+            strokeOpacity={0.55}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+          />
+        ))}
+      </g>
       {rows.map((row, i) => {
         const isGroup = sections.has(row.id);
         const level = depth.get(row.id) ?? 0;
@@ -178,19 +268,19 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
 
             {isGroup ? (
               <>
-                <rect x={10 + shift} y={h / 2 - 7} width={3} height={14} fill={spine} />
+                <rect x={10 + shift} y={LANE_MID - 7} width={3} height={14} fill={spine} />
                 <g
                   data-pp-chevron="1"
                   transform={`translate(${shift} 0)`}
                   onClick={() => updateRow(row.id, { collapsed: !row.collapsed })}
                   style={{ cursor: 'pointer' }}
                 >
-                  <rect x={18} y={h / 2 - 8} width={16} height={16} fill="transparent" />
+                  <rect x={18} y={LANE_MID - 8} width={16} height={16} fill="transparent" />
                   <polygon
                     points={
                       row.collapsed
-                        ? `${23},${h / 2 - 4} ${29},${h / 2} ${23},${h / 2 + 4}`
-                        : `${21},${h / 2 - 3} ${31},${h / 2 - 3} ${26},${h / 2 + 4}`
+                        ? `${23},${LANE_MID - 4} ${29},${LANE_MID} ${23},${LANE_MID + 4}`
+                        : `${21},${LANE_MID - 3} ${31},${LANE_MID - 3} ${26},${LANE_MID + 4}`
                     }
                     fill="var(--color-text-dim)"
                   />
@@ -198,7 +288,7 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
                 {!renaming && (
                   <text
                     x={nameX(level, true)}
-                    y={h / 2 + 4}
+                    y={LANE_MID + 4}
                     fill="var(--color-text)"
                     fontSize={12}
                     fontWeight={600}
@@ -210,6 +300,23 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
                         tree — a screen reader says it twice, and a locator
                         looking for the name finds the invisible one first. */}
                     {fitted.get(row.id) !== row.label && <title>{row.label}</title>}
+                    {/* A collapsed section says what it is hiding, so a
+                        folded plan is not mistaken for a short one
+                        (SRS-LAY-068). */}
+                    {row.collapsed && (
+                      <tspan
+                        data-pp-hidden-count={hiddenRowCount(allRows, row.id)}
+                        dx={7}
+                        fill="var(--color-text-dim)"
+                        fontWeight={400}
+                        fontSize={11}
+                      >
+                        {(() => {
+                          const n = hiddenRowCount(allRows, row.id);
+                          return `${n} ${n === 1 ? 'row' : 'rows'}`;
+                        })()}
+                      </tspan>
+                    )}
                   </text>
                 )}
               </>
@@ -217,7 +324,7 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
               !renaming && (
                 <text
                   x={nameX(level, false)}
-                  y={h / 2 + 4}
+                  y={LANE_MID + 4}
                   fill="var(--color-text-soft)"
                   fontSize={11}
                   style={{ cursor: 'text' }}

@@ -1218,6 +1218,18 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] Showcase artifact with real screenshots [agent: claude]
 - [x] Release v2.38.0 and verify the published bytes [agent: claude]
 
+### v2.39.0 — A row list that reads at a glance (COMPLETE)
+**Goal:** The left panel shows its structure clearly (owner, 2026-12-03: "evaluate if the left side panel visually is really the best we can do").
+- [x] Evaluate the row panel from captures of the running app [agent: claude]
+- [x] SRS rows for the row panel clarity changes [agent: claude]
+- [x] A name lines up with its first bar in a stacked row [agent: claude]
+- [x] A section draws a rail down the rows it contains [agent: claude]
+- [x] A collapsed section says how many rows it hides [agent: claude]
+- [x] Unit and e2e tests for the panel changes [agent: claude]
+- [x] Cold walkthrough of reading and collapsing sections [agent: claude]
+- [x] Showcase artifact with before and after captures [agent: claude]
+- [x] Release v2.39.0 and verify the published bytes [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration
