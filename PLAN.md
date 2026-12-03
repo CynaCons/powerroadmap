@@ -1201,6 +1201,23 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] Replace the typecheck that was checking no files [agent: claude]
 - [x] Release v2.37.1 and verify the published bytes [agent: claude]
 
+### v2.38.0 — Sections inside sections (COMPLETE)
+**Goal:** A section can hold sections of its own (owner, 2026-12-03: "Can we have it possible to have nested sections?").
+- [x] SRS rows for nested sections [agent: claude]
+- [x] One row-tree helper for depth, visibility and descendants [agent: claude]
+- [x] Collapsing a section hides every row beneath it [agent: claude]
+- [x] The row list indents each level of nesting [agent: claude]
+- [x] A section summary spans every row beneath it [agent: claude]
+- [x] Moving or dragging a section carries its whole subtree [agent: claude]
+- [x] Deleting a section takes its rows and sub-sections with it [agent: claude]
+- [x] A section can be wrapped in or moved into another section [agent: claude]
+- [x] The bridge refuses a section placed inside itself [agent: claude]
+- [x] The embedded renderer indents nested rows [agent: claude]
+- [x] Unit and e2e tests for nested sections [agent: claude]
+- [x] Cold walkthrough of nesting a section [agent: claude]
+- [x] Showcase artifact with real screenshots [agent: claude]
+- [x] Release v2.38.0 and verify the published bytes [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration
@@ -1272,3 +1289,4 @@ See git for full historical web iterations (v0–v2).
 - The row menu offers one Move, and adding a row below
 - Rows reorder by dragging them in the row list
 - The e2e harness reaps its browser processes instead of starving the machine
+- Add row above a section makes a child that sits above its own section

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { GanttDocument, Task, Milestone, Bracket, Dependency, Marker, Row, TimeScale, StyleSettings } from '../types/document';
 import { sampleDocument } from '../utils/sample';
 import { applyOps, type DocOp } from './docOps';
+import { canNestUnder } from '../layout/rowTree';
 
 const HISTORY_LIMIT = 100;
 
@@ -272,8 +273,13 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
       rows.splice(index ?? rows.length, 0, r);
       return { ...d, rows };
     }),
-  updateRow: (id, patch, key) =>
-    mutate(set, (d) => ({ ...d, rows: d.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) }), 'user', key),
+  updateRow: (id, patch, key) => {
+    // A section cannot be put inside itself or one of its own sub-sections
+    // (SRS-LAY-062). The menus never offer it; this holds the line for every
+    // other caller.
+    if (patch.groupId && !canNestUnder(get().doc.rows, id, patch.groupId)) return;
+    mutate(set, (d) => ({ ...d, rows: d.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) }), 'user', key);
+  },
   // Through the op reducer, like its neighbours below. It used to hand-roll
   // the cascade and drop the row, its tasks and its milestones but not the
   // dependencies those tasks were part of — so deleting a row from the

@@ -33,6 +33,7 @@ import type {
   BarOutline,
 } from '../types/document';
 import { BAR_OUTLINES, DATE_ANCHORS, GRID_DELIMITERS, WEEKEND_DISPLAYS } from '../types/document';
+import { canNestUnder, subtreeIds } from '../layout/rowTree';
 
 /**
  * A caution for whoever adds the next operation: it must dirty the document.
@@ -204,10 +205,25 @@ export function applyOp(doc: GanttDocument, op: DocOp): GanttDocument {
 
     case 'add_row':
       assertUniqueId(doc.rows, op.row.id, 'row');
+      if (op.row.groupId === op.row.id) throw new Error(`row ${op.row.id} cannot be its own section`);
       return { ...doc, rows: [...doc.rows, op.row] };
 
-    case 'update_row':
+    /**
+     * Sections nest to any depth (SRS-LAY-062), so the one shape a new parent
+     * must not have is one that closes a loop: a section inside itself, or
+     * inside one of its own sub-sections. That would hide the rows from every
+     * walk of the tree, so it is refused rather than stored.
+     */
+    case 'update_row': {
+      const g = op.patch.groupId;
+      if (g !== undefined && g !== null) {
+        requireIndex(doc.rows, g, 'row');
+        if (!canNestUnder(doc.rows, op.id, g)) {
+          throw new Error(`row ${op.id} cannot go inside ${g}: that row is ${g === op.id ? 'itself' : 'inside it'}`);
+        }
+      }
       return { ...doc, rows: patched(doc.rows, op.id, op.patch, 'row') };
+    }
 
     /**
      * Row order is array position, and until now nothing could change it
@@ -217,8 +233,9 @@ export function applyOp(doc: GanttDocument, op: DocOp): GanttDocument {
      */
     case 'move_row': {
       requireIndex(doc.rows, op.id, 'row');
-      const moving = doc.rows.filter((r) => r.id === op.id || r.groupId === op.id);
-      const movingIds = new Set(moving.map((r) => r.id));
+      // Everything beneath it, at any depth (SRS-LAY-062).
+      const movingIds = subtreeIds(doc.rows, op.id);
+      const moving = doc.rows.filter((r) => movingIds.has(r.id));
       const rest = doc.rows.filter((r) => !movingIds.has(r.id));
       const at = Math.max(0, Math.min(rest.length, Math.trunc(op.toIndex)));
       return { ...doc, rows: [...rest.slice(0, at), ...moving, ...rest.slice(at)] };
@@ -244,13 +261,17 @@ export function applyOp(doc: GanttDocument, op: DocOp): GanttDocument {
 
     case 'delete_row': {
       requireIndex(doc.rows, op.id, 'row');
-      // Cascade exactly as user-initiated deletion does (SRS-ABR-015).
-      const doomedTasks = new Set(doc.tasks.filter((t) => t.rowId === op.id).map((t) => t.id));
+      // Cascade exactly as user-initiated deletion does (SRS-ABR-015). A
+      // section takes every row beneath it, at any depth: the menu has always
+      // said "Delete section and its rows", and leaving them behind orphaned
+      // them under a parent that no longer existed (SRS-LAY-064).
+      const doomedRows = subtreeIds(doc.rows, op.id);
+      const doomedTasks = new Set(doc.tasks.filter((t) => doomedRows.has(t.rowId)).map((t) => t.id));
       return {
         ...doc,
-        rows: doc.rows.filter((r) => r.id !== op.id),
-        tasks: doc.tasks.filter((t) => t.rowId !== op.id),
-        milestones: doc.milestones.filter((m) => m.rowId !== op.id),
+        rows: doc.rows.filter((r) => !doomedRows.has(r.id)),
+        tasks: doc.tasks.filter((t) => !doomedRows.has(t.rowId)),
+        milestones: doc.milestones.filter((m) => !doomedRows.has(m.rowId)),
         dependencies: doc.dependencies.filter((d) => !doomedTasks.has(d.from) && !doomedTasks.has(d.to)),
       };
     }

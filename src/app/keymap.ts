@@ -1,4 +1,5 @@
 import { useDocumentStore } from '../stores/documentStore';
+import { visibleRowsOf } from '../layout/rowTree';
 import { useSelectionStore, selectionSubjects, type Selectable, type SelectableKind } from '../stores/selectionStore';
 import { bracketSpanFor } from './bracketSpan';
 import { useViewStore } from '../stores/viewStore';
@@ -130,8 +131,7 @@ export function detailsSubject(items: Selectable[]): Selectable | null {
  */
 function chartItemsInReadingOrder(): Selectable[] {
   const doc = useDocumentStore.getState().doc;
-  const collapsed = new Set(doc.rows.filter((r) => r.collapsed).map((r) => r.id));
-  const visible = doc.rows.filter((r) => !r.groupId || !collapsed.has(r.groupId));
+  const visible = visibleRowsOf(doc.rows);
   const out: Selectable[] = [];
   for (const row of visible) {
     for (const t of doc.tasks.filter((t) => t.rowId === row.id).sort((a, b) => a.start.localeCompare(b.start))) {

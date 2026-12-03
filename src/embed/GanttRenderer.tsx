@@ -18,6 +18,7 @@ import { computeCriticalPath } from '../layout/criticalPath';
 import { diffDays, addDays, todayISO } from '../utils/dates';
 import { delimiterXs, nonWorkingBands } from '../layout/grid';
 import { truncateToGutter, RIGHT_PAD } from '../layout/gutterWidth';
+import { depthMap } from '../layout/rowTree';
 import { gridDelimiterOf, weekendDisplayOf } from '../types/document';
 
 export interface GanttRendererOptions {
@@ -93,6 +94,7 @@ export function GanttRenderer({ document, width, height, options = {} }: GanttRe
   }
 
   const layout = layoutDocument({ doc: document, viewStart, pxPerDay });
+  const rowDepth = depthMap(document.rows);
   const axis = buildAxis(
     viewStart,
     pxPerDay,
@@ -198,7 +200,8 @@ export function GanttRenderer({ document, width, height, options = {} }: GanttRe
           plan with real package names overflowed every time. */}
       <g transform={`translate(0 ${AXIS_H})`}>
         {layout.visibleRows.map((row, i) => {
-          const x = 12 + (row.groupId ? 16 : 0);
+          // One step in per level of nesting (SRS-LAY-062).
+          const x = 12 + (rowDepth.get(row.id) ?? 0) * 16;
           const shown = truncateToGutter(row.label, gutterW - x - RIGHT_PAD, 11, false);
           return (
           <g key={row.id} transform={`translate(0 ${layout.rowOffsets[i]})`}>

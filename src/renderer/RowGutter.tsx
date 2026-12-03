@@ -3,7 +3,8 @@ import type { Row } from '../types/document';
 import { useDocumentStore } from '../stores/documentStore';
 import { useIsSelected } from '../stores/selectionStore';
 import { InlineLabel } from '../app/InlineLabel';
-import { truncateToGutter, X_CHILD, X_GROUP, X_TOP, RIGHT_PAD } from '../layout/gutterWidth';
+import { truncateToGutter, nameX, levelShift, RIGHT_PAD } from '../layout/gutterWidth';
+import { depthMap, parentMap, sectionIds, subtreeIds } from '../layout/rowTree';
 
 interface Props {
   rows: Row[];
@@ -48,21 +49,21 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
    */
   const [drag, setDrag] = useState<{ id: string; at: number | null } | null>(null);
 
-  const { childCount, groupColor } = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of allRows) {
-      if (r.groupId) counts.set(r.groupId, (counts.get(r.groupId) ?? 0) + 1);
-    }
-    // rowId -> its group's id, so a task can colour the group it belongs to.
-    const parentOf = new Map<string, string>();
-    for (const r of allRows) if (r.groupId) parentOf.set(r.id, r.groupId);
+  const { sections, depth, groupColor } = useMemo(() => {
+    // rowId -> its section's id, so a task can colour the section it belongs
+    // to — and, through it, every section above that (SRS-LAY-062).
+    const parentOf = parentMap(allRows);
 
     const colors = new Map<string, string>();
     for (const t of tasks) {
-      const parent = parentOf.get(t.rowId);
-      if (parent && t.color && !colors.has(parent)) colors.set(parent, t.color);
+      if (!t.color) continue;
+      let cur = parentOf.get(t.rowId);
+      while (cur) {
+        if (!colors.has(cur)) colors.set(cur, t.color);
+        cur = parentOf.get(cur);
+      }
     }
-    return { childCount: counts, groupColor: colors };
+    return { sections: sectionIds(allRows), depth: depthMap(allRows), groupColor: colors };
   }, [allRows, tasks]);
 
   const beginDrag = (e: React.PointerEvent, id: string, i: number) => {
@@ -119,17 +120,19 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
   const fitted = useMemo(() => {
     const out = new Map<string, string>();
     for (const row of rows) {
-      const group = (childCount.get(row.id) ?? 0) > 0;
-      const x = group ? X_GROUP : row.groupId ? X_CHILD : X_TOP;
+      const group = sections.has(row.id);
+      const x = nameX(depth.get(row.id) ?? 0, group);
       out.set(row.id, truncateToGutter(row.label, width - x - RIGHT_PAD, group ? 12 : 11, group));
     }
     return out;
-  }, [rows, width, childCount]);
+  }, [rows, width, sections, depth]);
 
   return (
     <g>
       {rows.map((row, i) => {
-        const isGroup = (childCount.get(row.id) ?? 0) > 0;
+        const isGroup = sections.has(row.id);
+        const level = depth.get(row.id) ?? 0;
+        const shift = levelShift(level, isGroup);
         const h = rowHeights[i];
         const spine = groupColor.get(row.id) ?? 'var(--color-text-soft)';
         // The editor's field is 0.92 alpha, not opaque, so the name underneath
@@ -148,6 +151,7 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
             data-pp-kind="row"
             data-pp-id={row.id}
             data-pp-selected={isSelected(row.id) ? '1' : undefined}
+            data-pp-depth={level}
             transform={`translate(0 ${rowOffsets[i]})`}
             onDoubleClick={() => setEditing(row.id)}
             onPointerDown={(e) => beginDrag(e, row.id, i)}
@@ -174,8 +178,10 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
 
             {isGroup ? (
               <>
-                <rect x={10} y={h / 2 - 7} width={3} height={14} fill={spine} />
+                <rect x={10 + shift} y={h / 2 - 7} width={3} height={14} fill={spine} />
                 <g
+                  data-pp-chevron="1"
+                  transform={`translate(${shift} 0)`}
                   onClick={() => updateRow(row.id, { collapsed: !row.collapsed })}
                   style={{ cursor: 'pointer' }}
                 >
@@ -191,7 +197,7 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
                 </g>
                 {!renaming && (
                   <text
-                    x={X_GROUP}
+                    x={nameX(level, true)}
                     y={h / 2 + 4}
                     fill="var(--color-text)"
                     fontSize={12}
@@ -210,7 +216,7 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
             ) : (
               !renaming && (
                 <text
-                  x={row.groupId ? X_CHILD : X_TOP}
+                  x={nameX(level, false)}
                   y={h / 2 + 4}
                   fill="var(--color-text-soft)"
                   fontSize={11}
@@ -285,10 +291,8 @@ export function dropIndex(
   movingId: string,
   boundary: number,
 ): number | null {
-  const movingIds = new Set<string>([
-    movingId,
-    ...allRows.filter((r) => r.groupId === movingId).map((r) => r.id),
-  ]);
+  // A section takes everything beneath it, at any depth (SRS-LAY-062).
+  const movingIds = subtreeIds(allRows, movingId);
   const rest = allRows.filter((r) => !movingIds.has(r.id));
   const before = boundary >= 0 && boundary < visible.length ? visible[boundary] : null;
   // Dropping a section onto its own child would ask the operation to insert a

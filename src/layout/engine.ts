@@ -2,6 +2,7 @@ import type { GanttDocument, Task, Milestone, Bracket, Dependency, Row } from '.
 import { gridDelimiterOf } from '../types/document';
 import { addDays, diffDays } from '../utils/dates';
 import { anchoredX, dateToX, xToDate } from './timeAxis';
+import { descendantIds, sectionIds, visibleRowsOf } from './rowTree';
 
 export const ROW_HEIGHT = 36;
 export const BAR_HEIGHT = 22;
@@ -119,9 +120,9 @@ interface LayoutInput {
 
 export function layoutDocument({ doc, viewStart, pxPerDay, allowOverlap }: LayoutInput): LayoutResult {
   const overlap = allowOverlap ?? doc.style.allowOverlap ?? false;
-  // Determine which rows are visible (collapse children of collapsed groups)
-  const collapsedGroups = new Set(doc.rows.filter((r) => r.collapsed).map((r) => r.id));
-  const visibleRows = doc.rows.filter((r) => !r.groupId || !collapsedGroups.has(r.groupId));
+  // Which rows are visible: none beneath a collapsed section, at any depth
+  // (SRS-LAY-010, SRS-LAY-062).
+  const visibleRows = visibleRowsOf(doc.rows);
   const rowIndex = new Map<string, number>();
   visibleRows.forEach((r, i) => rowIndex.set(r.id, i));
 
@@ -232,20 +233,15 @@ export function layoutDocument({ doc, viewStart, pxPerDay, allowOverlap }: Layou
       return { milestone: m, x, y, rowIndex: rIdx, subRow };
     });
 
-  // Compute summary bars for group/summary rows (rows that contain other rows)
+  // Summary bars for sections. A section spans every row beneath it, at any
+  // depth, so an outer section's bar covers its sub-sections' work too
+  // (SRS-LAY-063).
   const summaries: SummaryBar[] = [];
-  const childRowsByParent = new Map<string, Row[]>();
-  for (const r of doc.rows) {
-    if (!r.groupId) continue;
-    if (!childRowsByParent.has(r.groupId)) childRowsByParent.set(r.groupId, []);
-    childRowsByParent.get(r.groupId)!.push(r);
-  }
-  for (const parent of doc.rows) {
-    const children = childRowsByParent.get(parent.id);
-    if (!children || children.length === 0) continue;
-    if (!rowIndex.has(parent.id)) continue;
-    const childIds = children.map((c) => c.id);
-    const childTasks = doc.tasks.filter((t) => childIds.includes(t.rowId));
+  for (const parentId of sectionIds(doc.rows)) {
+    if (!rowIndex.has(parentId)) continue;
+    const parent = doc.rows.find((r) => r.id === parentId)!;
+    const childIds = descendantIds(doc.rows, parentId);
+    const childTasks = doc.tasks.filter((t) => childIds.has(t.rowId));
     if (childTasks.length === 0) continue;
     const start = childTasks.reduce((a, t) => (t.start < a ? t.start : a), childTasks[0].start);
     const end = childTasks.reduce((a, t) => (t.end > a ? t.end : a), childTasks[0].end);
@@ -256,6 +252,7 @@ export function layoutDocument({ doc, viewStart, pxPerDay, allowOverlap }: Layou
     const y = rowOffsets[parentIdx] + ROW_HEIGHT / 2 - 4;
     summaries.push({ rowId: parent.id, rowLabel: parent.label, start, end, x, y, width, rowIndex: parentIdx });
   }
+  summaries.sort((a, b) => a.rowIndex - b.rowIndex);
 
   const brackets: LaidOutBracket[] = doc.brackets.map((b) => {
     const x = dateToX(b.start, viewStart, pxPerDay);
