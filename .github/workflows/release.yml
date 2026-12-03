@@ -1,58 +1,119 @@
 name: Build & Release
 
+# Three ways in, one build (docs/RELEASING.md "Release from main"):
+#
+# - push to main: when src/version.ts names a version that has no tag yet,
+#   the merge IS the release. The tag is created here, on GitHub's side, so
+#   releasing no longer needs a machine that can push tags.
+# - workflow_dispatch: release a given ref, for a version that merged but was
+#   never tagged. Pass make_latest=false when backfilling an older version.
+# - push of a v* tag: the original path, kept so a tag pushed by hand still
+#   publishes.
 on:
   push:
+    branches: [main]
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit SHA or branch to release (its src/version.ts names the version)"
+        required: true
+        default: main
+      make_latest:
+        description: "Mark this release as Latest"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    # The gates run locally before tagging (docs/RELEASING.md) and in web-ci.yml
-    # on main and PRs. Publishing an intentional tag only proves the committed
+    # The gates run locally before merging (docs/RELEASING.md) and in
+    # web-ci.yml on main and PRs. Publishing only proves the committed
     # single-file artifact can be reproduced and uploaded.
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Work out the version and whether it is already released
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n "s/^export const APP_VERSION = '\([^']*\)'.*/\1/p" src/version.ts)
+          if [ -z "$VERSION" ]; then echo "no APP_VERSION in src/version.ts" >&2; exit 1; fi
+          TAG="v$VERSION"
+          SHA=$(git rev-parse HEAD)
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            # A hand-pushed tag must agree with the version it carries.
+            if [ "${{ github.ref_name }}" != "$TAG" ]; then
+              echo "tag ${{ github.ref_name }} does not match APP_VERSION $VERSION" >&2; exit 1
+            fi
+            SKIP=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && echo true || echo false)
+          else
+            # Never move a tag that published: an existing tag means this
+            # version is out, and the merge is an ordinary merge.
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then SKIP=true; else SKIP=false; fi
+          fi
+          LATEST=true
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.make_latest }}" != "true" ]; then LATEST=false; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "version $VERSION, tag $TAG at $SHA, already released: $SKIP, latest: $LATEST"
 
       - uses: actions/setup-node@v4
+        if: steps.v.outputs.skip != 'true'
         with:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      - if: steps.v.outputs.skip != 'true'
+        run: npm ci
 
       # Build first, then test: the portable-build gate (SRS-ABR-050) reads
       # dist-template/index.html, so testing before building would check the
       # committed bytes rather than the ones about to ship.
-      - run: npm run build:template
+      - if: steps.v.outputs.skip != 'true'
+        run: npm run build:template
 
       # Fails the release if src/version.ts and package.json have drifted
       # (DECISIONS.md D5) - an unattributable build must not reach a tag.
-      - run: npm test
+      - if: steps.v.outputs.skip != 'true'
+        run: npm test
 
       - name: Copy release artifact
+        if: steps.v.outputs.skip != 'true'
         run: |
-          # One name only. The release used to carry PowerGantt.html and
-          # PowerPlanner.html as byte-identical aliases for the names the app
-          # has had, in case an older build looked for its own name when it
-          # updated. It does not: every build back to v2.17.0 fetches the new
-          # bytes from raw.githubusercontent at the tag, not from the release
-          # asset, so dropping the aliases strands nothing and the release page
-          # stops offering three files that are the same file.
+          # One name only. Every build back to v2.17.0 fetches update bytes
+          # from raw.githubusercontent at the tag, not from the release asset,
+          # so the old byte-identical aliases strand nothing by their absence.
           cp dist-template/index.html PowerRoadmap.html
 
       - name: Create GitHub Release
+        if: steps.v.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ steps.v.outputs.sha }}
+          make_latest: ${{ steps.v.outputs.latest }}
           files: |
             PowerRoadmap.html
           generate_release_notes: true
           body: |
-            ## PowerRoadmap ${{ github.ref_name }}
+            ## PowerRoadmap ${{ steps.v.outputs.tag }}
 
             **Download `PowerRoadmap.html`** below — open it in a browser and start planning.
 
