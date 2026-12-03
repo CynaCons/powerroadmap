@@ -105,6 +105,26 @@ right and belongs in the notes.
    a browser, and Pages completed from the expected commit.
 9. Update [`DEPLOYMENTS.md`](DEPLOYMENTS.md) from what you observed.
 
+## Release from main (since 2026-12-03)
+
+Owner, 2026-12-03: "We need a way to make releases. Surface is off." Cloud
+agent sessions cannot push tags, so a release that waited for a tag waited for
+a particular machine to be on. `release.yml` now creates the tag itself, on
+GitHub's side:
+
+- **A merge to `main` is the release** when `src/version.ts` names a version
+  with no tag yet. The workflow builds, runs the unit suite, creates
+  `v<version>` on the merged commit and attaches `PowerRoadmap.html`. A merge
+  whose version is already tagged builds nothing.
+- **Backfill** a version that merged but was never tagged with *Run workflow*
+  (`workflow_dispatch`): `ref` is the commit whose `src/version.ts` names it;
+  set `make_latest` to false when it is older than the current Latest.
+- **A hand-pushed `v*` tag** still publishes, and must match `APP_VERSION`.
+
+So the steps under *Application release* stop at step 6 (commit, merge); step 7
+happens on its own. Verifying the published bytes (step 8) and the ledger
+(step 9) are unchanged and still yours.
+
 ## GitHub Pages
 
 `deploy-site.yml` publishes `site/` on any push to `main` that touches it. The
