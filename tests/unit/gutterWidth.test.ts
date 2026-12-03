@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   nameX,
+  HIDDEN_COUNT_ROOM,
   gutterWidthFor,
   truncateToGutter,
   GUTTER_W_MIN,
@@ -68,8 +69,10 @@ describe('the row panel measures its own names (SRS-LAY-050)', () => {
     const collapsed = gutterWidthFor(rows, measure);
     const open = gutterWidthFor([row('g1', 'Phase'), rows[1]], measure);
     expect(collapsed).toBeLessThan(open);
-    // Only the header is left to measure: x=38 for a group, 'Phase' is 5 chars.
-    expect(collapsed).toBe(GUTTER_W_MIN);
+    // Only the header is left to measure: x=38 for a group, 'Phase' is 5
+    // chars, and a collapsed section keeps room for its hidden count
+    // (SRS-LAY-068).
+    expect(collapsed).toBe(38 + 50 + HIDDEN_COUNT_ROOM + 16);
   });
 
   it('charges a nested row one more indent per level (SRS-LAY-062)', () => {

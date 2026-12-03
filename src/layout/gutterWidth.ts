@@ -38,6 +38,12 @@ export function nameX(depth: number, isGroup: boolean): number {
   return base + levelShift(depth, isGroup);
 }
 
+/**
+ * Room kept after a collapsed section's name for the count of rows it hides
+ * (SRS-LAY-068), so the auto-width never cuts a name to fit its own count.
+ */
+export const HIDDEN_COUNT_ROOM = 48;
+
 /** Clear space between the longest name and the divider. */
 export const RIGHT_PAD = 16;
 
@@ -88,7 +94,8 @@ export function gutterWidthFor(rows: Row[], measure: MeasureText = canvasMeasure
     const group = hasChildren.has(row.id);
     const x = nameX(depth.get(row.id) ?? 0, group);
     const font = group ? 12 : 11;
-    widest = Math.max(widest, x + measure(row.label, font, group) + RIGHT_PAD);
+    const room = group && row.collapsed ? HIDDEN_COUNT_ROOM : 0;
+    widest = Math.max(widest, x + measure(row.label, font, group) + room + RIGHT_PAD);
   }
 
   return Math.max(GUTTER_W_MIN, Math.min(GUTTER_W_MAX, Math.ceil(widest)));
