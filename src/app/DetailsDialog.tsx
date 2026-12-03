@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useDocumentStore } from '../stores/documentStore';
+import { depthMap, nestIndex, subtreeIds } from '../layout/rowTree';
 import { useViewStore } from '../stores/viewStore';
 import { useDialogFocus } from './useDialogFocus';
 import { ColorPalette } from './ColorPalette';
@@ -264,7 +265,19 @@ function RowBody({ id }: { id: string }) {
   const rows = useDocumentStore((s) => s.doc.rows);
   const updateRow = useDocumentStore((s) => s.updateRow);
   if (!row) return null;
-  const sections = rows.filter((r) => r.id !== row.id && !r.groupId);
+  // Any row outside this one's own subtree can hold it (SRS-LAY-062): a
+  // section may sit inside a section, but never inside itself.
+  const own = subtreeIds(rows, row.id);
+  const depth = depthMap(rows);
+  const sections = rows.filter((r) => !own.has(r.id));
+  const moveInto = (parentId: string | null) => {
+    const s = useDocumentStore.getState();
+    s.transact(() => {
+      const to = nestIndex(s.doc.rows, row.id, parentId);
+      s.updateRow(row.id, { groupId: parentId });
+      if (parentId) s.moveRow(row.id, to);
+    });
+  };
 
   return (
     <>
@@ -280,11 +293,11 @@ function RowBody({ id }: { id: string }) {
         <select
           className="dialog__input"
           value={row.groupId ?? ''}
-          onChange={(e) => updateRow(row.id, { groupId: e.target.value || null })}
+          onChange={(e) => moveInto(e.target.value || null)}
         >
           <option value="">— none —</option>
           {sections.map((s) => (
-            <option key={s.id} value={s.id}>{s.label}</option>
+            <option key={s.id} value={s.id}>{'\u00a0\u00a0'.repeat(depth.get(s.id) ?? 0)}{s.label}</option>
           ))}
         </select>
       </Field>

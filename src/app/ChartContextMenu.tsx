@@ -11,6 +11,7 @@ import { deleteSelection } from './documentActions';
 import { newId } from '../utils/ids';
 import { addDays, todayISO } from '../utils/dates';
 import type { DependencyType, LabelPlacement } from '../types/document';
+import { depthMap, nestIndex, sectionIds, subtreeIds } from '../layout/rowTree';
 
 const DEP_TYPES: { value: DependencyType; label: string }[] = [
   { value: 'finish-to-start', label: 'Finish → Start (default)' },
@@ -176,12 +177,29 @@ export function ChartContextMenu() {
     const index = doc.rows.findIndex((r) => r.id === rowId);
     const row = doc.rows[index];
     if (!row) { close(); return null; }
-    const isSection = doc.rows.some((r) => r.groupId === rowId);
-    // Sections this row could move *to*: not itself, and not the one it is
-    // already in — offering either is a no-op dressed up as a choice.
+    const allSections = sectionIds(doc.rows);
+    const isSection = allSections.has(rowId);
+    // Sections this row could move *to*: not the one it is already in — a
+    // no-op dressed up as a choice — and, for a section, not itself or
+    // anything inside it, which would put it inside itself (SRS-LAY-062).
+    const own = subtreeIds(doc.rows, rowId);
+    const depth = depthMap(doc.rows);
     const sections = doc.rows.filter(
-      (r) => doc.rows.some((c) => c.groupId === r.id) && r.id !== rowId && r.id !== row.groupId,
+      (r) => allSections.has(r.id) && !own.has(r.id) && r.id !== row.groupId,
     );
+    /**
+     * Re-parent and re-position as one undo step: the row (and, for a section,
+     * everything in it) goes to the foot of its new section, so the list draws
+     * the tree the document holds.
+     */
+    const nestInto = (parentId: string | null, at?: number) => {
+      docActions.transact(() => {
+        const s = useDocumentStore.getState();
+        const to = at ?? nestIndex(s.doc.rows, rowId, parentId);
+        s.updateRow(rowId, { groupId: parentId });
+        s.moveRow(rowId, to);
+      });
+    };
 
     /*
      * Adding a row comes FIRST (owner, 2026-11-03: "usually when I right-click
@@ -235,16 +253,26 @@ export function ChartContextMenu() {
     });
     items.push({ id: 'rs2', separator: true });
 
-    if (!isSection) {
+    {
+      /*
+       * Wrapping keeps the row where it was in the tree: the new section takes
+       * the row's own place, inside whatever section the row was in. That is
+       * how a section comes to hold a section (owner, 2026-12-03: "Can we have
+       * it possible to have nested sections?") — wrap a row that is already
+       * inside one, or wrap a section itself.
+       */
       items.push({
         id: 'new-section',
-        label: 'Wrap in a new section',
+        label: isSection ? 'Wrap in a new parent section' : 'Wrap in a new section',
         icon: FolderPlus,
         onClick: () => {
           const id = newId('row');
-          docActions.addRow({ id, label: 'New section', groupId: null });
-          docActions.moveRow(id, index);
-          docActions.updateRow(rowId, { groupId: id });
+          docActions.transact(() => {
+            const s = useDocumentStore.getState();
+            s.addRow({ id, label: 'New section', groupId: row.groupId ?? null });
+            s.moveRow(id, index);
+            s.updateRow(rowId, { groupId: id });
+          });
         },
       });
       /*
@@ -266,9 +294,11 @@ export function ChartContextMenu() {
           submenu: [
             ...sections.map((s) => ({
               id: `into-${s.id}`,
-              label: s.label,
+              // Indented by depth, so a nested section reads as the one inside
+              // its parent and two "Design" sections can be told apart.
+              label: `${'\u2003'.repeat(depth.get(s.id) ?? 0)}${s.label}`,
               icon: FolderInput,
-              onClick: () => docActions.updateRow(rowId, { groupId: s.id }),
+              onClick: () => nestInto(s.id),
             })),
             ...(row.groupId
               ? [
@@ -276,7 +306,12 @@ export function ChartContextMenu() {
                   {
                     id: 'ungroup',
                     label: 'Take out of its section',
-                    onClick: () => docActions.updateRow(rowId, { groupId: null }),
+                    // One level up, landing just after the section it left: a
+                    // row taken out of a sub-section stays in the outer one.
+                    onClick: () => {
+                      const parent = doc.rows.find((r) => r.id === row.groupId);
+                      nestInto(parent?.groupId ?? null, nestIndex(doc.rows, rowId, row.groupId));
+                    },
                   },
                 ]
               : []),

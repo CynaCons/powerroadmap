@@ -1,4 +1,5 @@
 import type { Row } from '../types/document';
+import { depthMap, sectionIds, visibleRowsOf } from './rowTree';
 
 /**
  * How wide the row list wants to be, from the names actually in it
@@ -19,6 +20,24 @@ import type { Row } from '../types/document';
 export const X_GROUP = 38;
 export const X_CHILD = 30;
 export const X_TOP = 12;
+/** How far each further level of nesting steps in (SRS-LAY-062). */
+export const X_INDENT = 16;
+
+/**
+ * Where a row's name starts. Depth 0 and 1 are exactly the offsets the gutter
+ * drew before sections could nest, so a one-level plan is unchanged; each level
+ * deeper steps one indent further in. A section's spine and chevron move with
+ * its name by `levelShift`.
+ */
+export function levelShift(depth: number, isGroup: boolean): number {
+  return isGroup ? depth * X_INDENT : Math.max(0, depth - 1) * X_INDENT;
+}
+
+export function nameX(depth: number, isGroup: boolean): number {
+  const base = isGroup ? X_GROUP : depth > 0 ? X_CHILD : X_TOP;
+  return base + levelShift(depth, isGroup);
+}
+
 /** Clear space between the longest name and the divider. */
 export const RIGHT_PAD = 16;
 
@@ -60,14 +79,14 @@ export function gutterWidthFor(rows: Row[], measure: MeasureText = canvasMeasure
   // `doc.rows` instead of reading `layout.visibleRows` is deliberate: the
   // layout depends on the chart width, which depends on the gutter width, so
   // taking the rows from the layout would close a cycle.
-  const collapsed = new Set(rows.filter((r) => r.collapsed).map((r) => r.id));
-  const visible = rows.filter((r) => !r.groupId || !collapsed.has(r.groupId));
-  const hasChildren = new Set(visible.map((r) => r.groupId).filter((id): id is string => !!id));
+  const visible = visibleRowsOf(rows);
+  const hasChildren = sectionIds(rows);
+  const depth = depthMap(rows);
 
   let widest = 0;
   for (const row of visible) {
     const group = hasChildren.has(row.id);
-    const x = group ? X_GROUP : row.groupId ? X_CHILD : X_TOP;
+    const x = nameX(depth.get(row.id) ?? 0, group);
     const font = group ? 12 : 11;
     widest = Math.max(widest, x + measure(row.label, font, group) + RIGHT_PAD);
   }

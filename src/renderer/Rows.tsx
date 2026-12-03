@@ -2,6 +2,7 @@ import { useMemo, memo } from 'react';
 import { useDocumentStore } from '../stores/documentStore';
 import { useSelectionStore } from '../stores/selectionStore';
 import type { Row } from '../types/document';
+import { sectionIds } from '../layout/rowTree';
 import { rowSeparatorOf, rowSeparatorWidthOf, rowSeparatorScopeOf } from '../types/document';
 
 interface Props {
@@ -28,7 +29,7 @@ interface Props {
  */
 function RowsInner({ rows, rowHeights, rowOffsets, width }: Props) {
   const allRows = useDocumentStore((s) => s.doc.rows);
-  const hasChildren = new Set(allRows.filter((r) => r.groupId).map((r) => r.groupId as string));
+  const hasChildren = sectionIds(allRows);
   const doc = useDocumentStore((s) => s.doc);
   const items = useSelectionStore((s) => s.items);
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
+  nameX,
   gutterWidthFor,
   truncateToGutter,
   GUTTER_W_MIN,
@@ -71,6 +72,18 @@ describe('the row panel measures its own names (SRS-LAY-050)', () => {
     expect(collapsed).toBe(GUTTER_W_MIN);
   });
 
+  it('charges a nested row one more indent per level (SRS-LAY-062)', () => {
+    const rows = [
+      row('g1', 'A'),
+      row('g2', 'B', 'g1'),
+      row('r1', 'abcdefghijklmnop', 'g2'),
+    ];
+    // Depth 2 plain row: X_CHILD + one indent.
+    expect(nameX(2, false)).toBe(30 + 16);
+    expect(nameX(1, true)).toBe(38 + 16);
+    expect(gutterWidthFor(rows, measure)).toBe(46 + 160 + 16);
+  });
+
   it('never leaves the usable range, however long or short the names', () => {
     expect(gutterWidthFor([row('r1', 'x')], measure)).toBe(GUTTER_W_MIN);
     expect(gutterWidthFor([row('r1', 'y'.repeat(500))], measure)).toBe(GUTTER_W_MAX);
@@ -84,8 +97,8 @@ describe('the row panel measures its own names (SRS-LAY-050)', () => {
     // renderer still takes them from here rather than going back to literals.
     const gutter = readFileSync('src/renderer/RowGutter.tsx', 'utf8');
     expect(gutter).toContain("from '../layout/gutterWidth'");
-    expect(gutter).toContain('x={X_GROUP}');
-    expect(gutter).toContain('x={row.groupId ? X_CHILD : X_TOP}');
+    expect(gutter).toContain('x={nameX(level, true)}');
+    expect(gutter).toContain('x={nameX(level, false)}');
     const widths = readFileSync('src/layout/gutterWidth.ts', 'utf8');
     expect(widths).toContain('X_GROUP = 38');
     expect(widths).toContain('X_CHILD = 30');

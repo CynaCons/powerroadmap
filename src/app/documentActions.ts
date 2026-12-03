@@ -151,13 +151,20 @@ export function deleteSelection(): number {
   if (sel.items[0].kind === 'row') {
     const rowIds = sel.items.filter((i) => i.kind === 'row').map((i) => i.id);
     const store = useDocumentStore.getState();
+    const before = store.doc.rows.length;
     store.transact(() => {
-      for (const id of rowIds) store.deleteRow(id);
+      // A section takes its rows with it (SRS-LAY-064), so a selected row
+      // inside a selected section may already be gone by its turn.
+      for (const id of rowIds) {
+        if (useDocumentStore.getState().doc.rows.some((r) => r.id === id)) store.deleteRow(id);
+      }
     });
     sel.clear();
-    const noun = rowIds.length === 1 ? 'row' : 'rows';
-    notify(`Deleted ${rowIds.length} ${noun}, with everything on ${rowIds.length === 1 ? 'it' : 'them'}. Undo brings ${rowIds.length === 1 ? 'it' : 'them'} back.`, 'warn');
-    return rowIds.length;
+    // The count is what left the plan, sub-rows included, not what was clicked.
+    const gone = before - useDocumentStore.getState().doc.rows.length;
+    const noun = gone === 1 ? 'row' : 'rows';
+    notify(`Deleted ${gone} ${noun}, with everything on ${gone === 1 ? 'it' : 'them'}. Undo brings ${gone === 1 ? 'it' : 'them'} back.`, 'warn');
+    return gone;
   }
 
   const items = sel.items.filter((i) => i.kind !== 'row');
