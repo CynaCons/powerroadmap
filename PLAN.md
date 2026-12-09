@@ -1240,6 +1240,14 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] Unit and e2e tests for the divider [agent: claude]
 - [x] Release v2.40.0 and verify the published bytes [agent: claude]
 
+### v2.40.1 — Nesting lines survive the row highlight (COMPLETE)
+**Goal:** A hovered row keeps its section's rail (owner, 2026-12-09: "the highlight hides the lines to show the nested levels").
+- [x] Find why the row highlight hides the section rails [agent: claude]
+- [x] SRS row for rails over a highlighted row [agent: claude]
+- [x] Draw the rails above the rows, the rename field above both [agent: claude]
+- [x] E2e test reading the rail's pixels under hover, light and dark [agent: claude]
+- [x] Release v2.40.1 and verify the published bytes [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration
