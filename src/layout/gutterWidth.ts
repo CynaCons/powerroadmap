@@ -140,3 +140,23 @@ export function truncateToGutter(
   }
   return lo === 0 ? ellipsis : text.slice(0, lo).trimEnd() + ellipsis;
 }
+
+/**
+ * Plot width the row panel always leaves free, so a divider dragged to the far
+ * right still leaves a chart to look at (SRS-LAY-066).
+ */
+export const CHART_W_MIN = 160;
+
+/**
+ * The row panel's drawn width. A width the planner chose is honoured anywhere
+ * between `GUTTER_W_MIN` and the room the window leaves after `CHART_W_MIN`;
+ * `GUTTER_W_MAX` only caps the measured (auto) width, never a drag
+ * (SRS-LAY-066). With no choice made, a narrow window (under 600px) gets the
+ * minimum so the chart keeps room to be a chart.
+ */
+export function panelWidthFor(chosen: number | null, auto: number, containerW: number): number {
+  const room = Math.max(GUTTER_W_MIN, containerW - CHART_W_MIN);
+  if (chosen !== null) return Math.max(GUTTER_W_MIN, Math.min(chosen, room));
+  if (containerW < 600) return GUTTER_W_MIN;
+  return Math.min(auto, Math.max(GUTTER_W_MIN, containerW - 320));
+}

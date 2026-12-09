@@ -1230,6 +1230,16 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] Showcase artifact with before and after captures [agent: claude]
 - [x] Release v2.39.0 and verify the published bytes [agent: claude]
 
+### v2.40.0 — A row panel you can size freely (COMPLETE)
+**Goal:** The divider drags to any width, by mouse, pen or touch (owner, 2026-12-09: "I can't resize freely the left side panel").
+- [x] Find why the row panel divider stops or ignores a drag [agent: claude]
+- [x] SRS row for a freely sized row panel [agent: claude]
+- [x] Drag past the measured cap, keeping room for the chart [agent: claude]
+- [x] Drag the divider by pen or touch, not only mouse [agent: claude]
+- [x] Double-click the divider to fit the names again [agent: claude]
+- [x] Unit and e2e tests for the divider [agent: claude]
+- [x] Release v2.40.0 and verify the published bytes [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration
