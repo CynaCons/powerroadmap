@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useDocumentStore } from '../stores/documentStore';
 import { useViewportStore } from '../stores/viewportStore';
@@ -25,7 +26,8 @@ import { useToolStore, cursorForTool } from '../stores/toolStore';
 import {
   gutterWidthFor,
   GUTTER_W_MIN as ROW_GUTTER_W_MIN,
-  GUTTER_W_MAX as ROW_GUTTER_W_MAX,
+  panelWidthFor,
+  CHART_W_MIN,
 } from '../layout/gutterWidth';
 
 /** The row list is draggable-wide; a long package name needs more than 200px. */
@@ -101,9 +103,10 @@ export function ChartArea() {
   const [gutterW, setGutterW] = useState<number | null>(() => {
     try {
       const stored = Number(localStorage.getItem(GUTTER_KEY));
-      if (Number.isFinite(stored) && stored >= ROW_GUTTER_W_MIN) {
-        return Math.min(ROW_GUTTER_W_MAX, stored);
-      }
+      // No upper clamp here: the window decides how wide is too wide, and it
+      // is applied when drawing, so a width stored on a big screen comes back
+      // intact there (SRS-LAY-066).
+      if (Number.isFinite(stored) && stored >= ROW_GUTTER_W_MIN) return stored;
     } catch { /* a blocked localStorage costs the preference, not the app */ }
     return null;
   });
@@ -111,35 +114,54 @@ export function ChartArea() {
 
   const autoGutterW = useMemo(() => gutterWidthFor(doc.rows), [doc.rows]);
 
-  // A narrow window gets the minimum regardless of preference: the chart has
-  // to keep enough room to be a chart.
-  const ROW_GUTTER_W = size.width < 600
-    ? ROW_GUTTER_W_MIN
-    : Math.min(gutterW ?? autoGutterW, Math.max(ROW_GUTTER_W_MIN, size.width - 320));
+  // A chosen width holds at any window size; only the auto width drops to the
+  // minimum on a narrow window (SRS-LAY-066).
+  const ROW_GUTTER_W = panelWidthFor(gutterW, autoGutterW, size.width);
+
+  // The latest width, for the release handler to store without re-subscribing
+  // the window listeners on every pixel of the drag.
+  const gutterWRef = useRef(gutterW);
+  gutterWRef.current = gutterW;
 
   useEffect(() => {
     if (!draggingGutter) return;
+    // Pointer events, so a pen or a finger on a touch screen can drag the
+    // divider as well as a mouse can (SRS-LAY-066); mouse names only where the
+    // environment has no PointerEvent.
+    const MOVE = POINTER_EVENTS ? 'pointermove' : 'mousemove';
+    const UP = POINTER_EVENTS ? 'pointerup' : 'mouseup';
     const move = (e: globalThis.MouseEvent) => {
       const el = containerRef.current;
       if (!el) return;
-      const next = e.clientX - el.getBoundingClientRect().left;
-      setGutterW(Math.max(ROW_GUTTER_W_MIN, Math.min(ROW_GUTTER_W_MAX, next)));
+      const rect = el.getBoundingClientRect();
+      const next = e.clientX - rect.left;
+      const room = Math.max(ROW_GUTTER_W_MIN, rect.width - CHART_W_MIN);
+      setGutterW(Math.round(Math.max(ROW_GUTTER_W_MIN, Math.min(room, next))));
     };
     const up = () => {
       setDraggingGutter(false);
       // A press that never moved leaves `gutterW` null; storing "null" would
       // read back as NaN and the auto width would be lost for good.
-      if (gutterW !== null) {
-        try { localStorage.setItem(GUTTER_KEY, String(gutterW)); } catch { /* non-fatal */ }
+      const w = gutterWRef.current;
+      if (w !== null) {
+        try { localStorage.setItem(GUTTER_KEY, String(w)); } catch { /* non-fatal */ }
       }
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
+    window.addEventListener(MOVE, move as EventListener);
+    window.addEventListener(UP, up);
+    if (POINTER_EVENTS) window.addEventListener('pointercancel', up);
     return () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', up);
+      window.removeEventListener(MOVE, move as EventListener);
+      window.removeEventListener(UP, up);
+      if (POINTER_EVENTS) window.removeEventListener('pointercancel', up);
     };
-  }, [draggingGutter, gutterW]);
+  }, [draggingGutter]);
+
+  /** Double-click on the divider: forget the chosen width and fit the names again. */
+  const resetGutter = () => {
+    setGutterW(null);
+    try { localStorage.removeItem(GUTTER_KEY); } catch { /* non-fatal */ }
+  };
   const chartWidth = Math.max(100, size.width - ROW_GUTTER_W);
 
   // `--row-gutter-w` was a static 200px in global.css that nothing updated. It
@@ -629,9 +651,17 @@ export function ChartArea() {
           width={8}
           height={viewHeight}
           fill="transparent"
-          style={{ cursor: 'col-resize' }}
-          onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setDraggingGutter(true); }}
-        />
+          data-testid="row-panel-divider"
+          style={{ cursor: 'col-resize', touchAction: 'none' }}
+          /* Stopped here so the chart's own press handler on the <svg> never
+             also starts a pan, a lasso or an axis sweep from the divider. */
+          {...(POINTER_EVENTS
+            ? { onPointerDown: (e: ReactPointerEvent<SVGRectElement>) => { if (e.button !== 0) return; e.stopPropagation(); e.preventDefault(); setDraggingGutter(true); } }
+            : { onMouseDown: (e: ReactMouseEvent<SVGRectElement>) => { if (e.button !== 0) return; e.stopPropagation(); e.preventDefault(); setDraggingGutter(true); } })}
+          onDoubleClick={(e) => { e.stopPropagation(); resetGutter(); }}
+        >
+          <title>Drag to resize the row list. Double-click to fit the names.</title>
+        </rect>
 
         {/* The live date readout, last and unclipped (SRS-TAX-058). A drag runs
             past the edges of the plot and a pill inside the plot clip would be

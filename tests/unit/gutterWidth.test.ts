@@ -10,6 +10,8 @@ import {
   X_GROUP,
   X_TOP,
   RIGHT_PAD,
+  panelWidthFor,
+  CHART_W_MIN,
 } from '../../src/layout/gutterWidth';
 import type { Row } from '../../src/types/document';
 
@@ -160,11 +162,39 @@ describe("a width the planner chose is not revised (SRS-LAY-051)", () => {
     // following its names the first time they happened to agree.
     const chart = readFileSync('src/app/ChartArea.tsx', 'utf8');
     expect(chart).toContain('useState<number | null>');
-    expect(chart).toContain('gutterW ?? autoGutterW');
+    expect(chart).toContain('panelWidthFor(gutterW, autoGutterW, size.width)');
+    // A chosen width wins over the measured one, whatever the two are.
+    expect(panelWidthFor(300, 200, 1400)).toBe(300);
+    expect(panelWidthFor(null, 200, 1400)).toBe(200);
   });
 
   it('does not store a width when no drag ever moved', () => {
     const chart = readFileSync('src/app/ChartArea.tsx', 'utf8');
-    expect(chart).toContain('if (gutterW !== null)');
+    expect(chart).toContain('if (w !== null)');
+  });
+});
+
+describe('the divider can be dragged to any width the window leaves (SRS-LAY-066)', () => {
+  // Owner report 2026-12-09: "I can't resize freely the left side panel".
+  // Observed red on c5b4bbf: a drag stopped at GUTTER_W_MAX (520px) however
+  // wide the window was, and a chart narrower than 600px pinned a chosen
+  // width to the 120px minimum.
+  it('honours a chosen width past the measured cap', () => {
+    expect(panelWidthFor(900, 200, 1400)).toBe(900);
+    expect(900).toBeGreaterThan(GUTTER_W_MAX);
+  });
+
+  it('always leaves the chart its minimum room', () => {
+    expect(panelWidthFor(5000, 200, 1400)).toBe(1400 - CHART_W_MIN);
+  });
+
+  it('never goes below the minimum', () => {
+    expect(panelWidthFor(10, 200, 1400)).toBe(GUTTER_W_MIN);
+    expect(panelWidthFor(400, 200, 200)).toBe(GUTTER_W_MIN);
+  });
+
+  it('keeps a chosen width on a narrow chart, but the auto width drops to the minimum', () => {
+    expect(panelWidthFor(250, 200, 560)).toBe(250);
+    expect(panelWidthFor(null, 300, 560)).toBe(GUTTER_W_MIN);
   });
 });
