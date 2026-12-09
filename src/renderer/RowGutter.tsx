@@ -200,25 +200,6 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
 
   return (
     <g>
-      {/* Each open section's rail, under the rows so a click still lands on
-          the row. It is what makes the extent of a section, and the level of
-          a sub-section, readable without counting indents (SRS-LAY-067). */}
-      <g pointerEvents="none">
-        {rails.map((r) => (
-          <line
-            key={`rail-${r.id}`}
-            data-pp-rail={r.id}
-            x1={11.5 + levelShift(r.depth, true)}
-            x2={11.5 + levelShift(r.depth, true)}
-            y1={r.y1}
-            y2={r.y2}
-            stroke={groupColor.get(r.id) ?? 'var(--color-text-soft)'}
-            strokeOpacity={0.55}
-            strokeWidth={1.5}
-            strokeLinecap="round"
-          />
-        ))}
-      </g>
       {rows.map((row, i) => {
         const isGroup = sections.has(row.id);
         const level = depth.get(row.id) ?? 0;
@@ -334,23 +315,59 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
                 </text>
               )
             )}
-            {renaming && (
-              <InlineLabel
-                text={row.label}
-                x={8}
-                y={4}
-                width={width - 16}
-                height={h - 8}
-                onCommit={(text) => {
-                  if (text.trim()) updateRow(row.id, { label: text.trim() });
-                  setEditing(null);
-                }}
-                onCancel={() => setEditing(null)}
-              />
-            )}
           </g>
         );
       })}
+
+      {/* Each open section's rail (SRS-LAY-067). It is what makes the extent
+          of a section, and the level of a sub-section, readable without
+          counting indents.
+
+          Drawn OVER the rows, not under them (SRS-LAY-069). Under them, the
+          row's hover fill is an opaque rect, so the rail vanished from
+          whichever row the pointer was on: the one row being looked at was the
+          one that lost its level (owner report 2026-12-09: "the highlight
+          hides the lines to show the nested levels"). It takes no pointer
+          events, so a click still lands on the row beneath it. */}
+      <g pointerEvents="none">
+        {rails.map((r) => (
+          <line
+            key={`rail-${r.id}`}
+            data-pp-rail={r.id}
+            x1={11.5 + levelShift(r.depth, true)}
+            x2={11.5 + levelShift(r.depth, true)}
+            y1={r.y1}
+            y2={r.y2}
+            stroke={groupColor.get(r.id) ?? 'var(--color-text-soft)'}
+            strokeOpacity={0.55}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+          />
+        ))}
+      </g>
+      {/* The rename field sits above the rails, or the rail now drawn over
+          the rows would run across the text being typed (SRS-LAY-069). */}
+      {(() => {
+        const i = editing ? rows.findIndex((r) => r.id === editing) : -1;
+        if (i < 0) return null;
+        const row = rows[i];
+        return (
+          <g transform={`translate(0 ${rowOffsets[i]})`}>
+            <InlineLabel
+              text={row.label}
+              x={8}
+              y={4}
+              width={width - 16}
+              height={rowHeights[i] - 8}
+              onCommit={(text) => {
+                if (text.trim()) updateRow(row.id, { label: text.trim() });
+                setEditing(null);
+              }}
+              onCancel={() => setEditing(null)}
+            />
+          </g>
+        );
+      })()}
 
       {/* Where it will land. Without this the planner is dragging a row that
           went translucent and guessing at the rest (SRS-EDIT-091). */}
