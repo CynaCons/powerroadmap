@@ -1,4 +1,4 @@
-import type { Row } from '../types/document';
+import { DEFAULT_ROW_TEXT_SIZE, rowFontPx, type Row, type RowTextSize } from '../types/document';
 import { depthMap, sectionIds, visibleRowsOf } from './rowTree';
 
 /**
@@ -42,7 +42,11 @@ export function nameX(depth: number, isGroup: boolean): number {
  * Room kept after a collapsed section's name for the count of rows it hides
  * (SRS-LAY-068), so the auto-width never cuts a name to fit its own count.
  */
-export const HIDDEN_COUNT_ROOM = 48;
+export function hiddenCountRoom(size: RowTextSize = DEFAULT_ROW_TEXT_SIZE): number {
+  // 48px held "12 rows" at 11px; the count is drawn at the item size.
+  return Math.ceil((48 * rowFontPx(size, false)) / 11);
+}
+export const HIDDEN_COUNT_ROOM = hiddenCountRoom();
 
 /** Clear space between the longest name and the divider. */
 export const RIGHT_PAD = 16;
@@ -80,7 +84,11 @@ export const canvasMeasure: MeasureText = (text, fontPx, bold) => {
   return ctx.measureText(text).width;
 };
 
-export function gutterWidthFor(rows: Row[], measure: MeasureText = canvasMeasure): number {
+export function gutterWidthFor(
+  rows: Row[],
+  measure: MeasureText = canvasMeasure,
+  size: RowTextSize = DEFAULT_ROW_TEXT_SIZE,
+): number {
   // The same visibility filter the layout engine applies. Computing it from
   // `doc.rows` instead of reading `layout.visibleRows` is deliberate: the
   // layout depends on the chart width, which depends on the gutter width, so
@@ -93,8 +101,8 @@ export function gutterWidthFor(rows: Row[], measure: MeasureText = canvasMeasure
   for (const row of visible) {
     const group = hasChildren.has(row.id);
     const x = nameX(depth.get(row.id) ?? 0, group);
-    const font = group ? 12 : 11;
-    const room = group && row.collapsed ? HIDDEN_COUNT_ROOM : 0;
+    const font = rowFontPx(size, group);
+    const room = group && row.collapsed ? hiddenCountRoom(size) : 0;
     widest = Math.max(widest, x + measure(row.label, font, group) + room + RIGHT_PAD);
   }
 

@@ -14,11 +14,12 @@ import { SelectionGroup } from './SelectionGroup';
 import { todayISO, addDays } from '../utils/dates';
 import type { TimeScale, ThemeName } from '../types/document';
 import { gridDelimiterOf, weekendDisplayOf, type GridDelimiter, type WeekendDisplay } from '../types/document';
-import { rowSeparatorOf, rowSeparatorWidthOf, rowSeparatorScopeOf } from '../types/document';
+import { rowSeparatorOf, rowSeparatorWidthOf, rowSeparatorScopeOf, rowTextSizeOf } from '../types/document';
 import {
   ROW_SEPARATOR_CHOICES,
   ROW_SEPARATOR_WIDTH_CHOICES,
   ROW_SEPARATOR_SCOPE_CHOICES,
+  ROW_TEXT_SIZE_CHOICES,
   panelLabel,
 } from './lookChoices';
 import type { DocOp } from '../stores/docOps';
@@ -387,6 +388,24 @@ function DocumentGroup() {
         in the dialog — in a 240px column two dead rows cost more than they do
         in a dialog, not less.
       */}
+      {/* The row panel's names (SRS-LAY-070), beside the other look
+          settings so it is found where they are (see lookChoices.ts). */}
+      <span className="cmdbar__field-label">Row text</span>
+      <div className="cmdbar__scale" role="radiogroup" aria-label="Row text size">
+        {ROW_TEXT_SIZE_CHOICES.map((c) => (
+          <button
+            key={c.value}
+            role="radio"
+            aria-checked={rowTextSizeOf(style) === c.value}
+            className={rowTextSizeOf(style) === c.value ? 'is-active' : ''}
+            title={c.hint}
+            data-testid={`cmdbar-rowtext-${c.value}`}
+            onClick={() => applyBatch([{ op: 'set_row_text_size', size: c.value }], 'user')}
+          >
+            {panelLabel(c)}
+          </button>
+        ))}
+      </div>
       <span className="cmdbar__field-label">Row separator</span>
       <div className="cmdbar__scale" role="radiogroup" aria-label="Row separator">
         {ROW_SEPARATOR_CHOICES.map((c) => (

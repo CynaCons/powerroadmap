@@ -1248,6 +1248,14 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] E2e test reading the rail's pixels under hover, light and dark [agent: claude]
 - [x] Release v2.40.1 and verify the published bytes [agent: claude]
 
+### v2.41.0 — Work package names read in every theme (COMPLETE)
+**Goal:** The row panel's work package names are legible in light, dark and print (owner report 2026-12-10: "the visibility is a bit low for the tasks item in the left ... it's very small ... maybe just the option to increase the police").
+- [x] SRS rows for a row text size and a row text colour token [agent: claude]
+- [x] Draw work package names in a near-ink token per theme [agent: claude]
+- [x] Row text size Small/Medium/Large, default Medium, in panel and Settings [agent: claude]
+- [x] set_row_text_size operation for agents, read by the file schema [agent: claude]
+- [x] Release v2.41.0 and verify the published bytes [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration

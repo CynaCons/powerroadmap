@@ -152,7 +152,7 @@ const TOOLS = [
       'Apply an ordered list of document operations as ONE undo frame. All-or-nothing: if any operation is invalid, nothing is applied. This is the primary way to author a chart — prefer one batch over many single calls, so the user can revert your whole turn with a single Ctrl+Z.\n\n' +
       'Operations: set_title, set_scale, set_fiscal_year_start, set_theme, ' +
       'set_grid_delimiter (none|day|week|month|quarter), set_weekend_display (off|shaded), ' +
-      'set_allow_overlap, set_style_preset, ' +
+      'set_allow_overlap, set_row_text_size (small|medium|large: row panel names), set_style_preset, ' +
       'add_row/update_row/delete_row, add_task/update_task/delete_task, ' +
       'add_milestone/update_milestone/delete_milestone, ' +
       'add_bracket/update_bracket/delete_bracket, ' +

@@ -26,6 +26,7 @@ import {
   ROW_SEPARATOR_WIDTHS,
   type RowSeparator,
   type RowSeparatorScope,
+  type RowTextSize,
 } from '../types/document';
 
 export type LookChoice<T> = {
@@ -54,6 +55,13 @@ export const ROW_SEPARATOR_CHOICES: LookChoice<RowSeparator>[] = [
   { value: 'solid', label: 'Line', hint: 'An unbroken rule' },
   { value: 'dashed', label: 'Dashed', hint: 'A broken rule' },
   { value: 'dotted', label: 'Dotted', hint: 'A rule of dots' },
+];
+
+/** The row panel's name size (SRS-LAY-070). */
+export const ROW_TEXT_SIZE_CHOICES: LookChoice<RowTextSize>[] = [
+  { value: 'small', label: 'Small', hint: 'Names at 11px, as before' },
+  { value: 'medium', label: 'Medium', hint: 'Names at 13px' },
+  { value: 'large', label: 'Large', hint: 'Names at 15px, for a projector or a print' },
 ];
 
 export const ROW_SEPARATOR_WIDTH_CHOICES: LookChoice<number>[] =
