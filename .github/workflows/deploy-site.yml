@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'dist-template/**'
       - '.github/workflows/deploy-site.yml'
   workflow_dispatch:
 
@@ -26,6 +27,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # The live demo: the committed single-file build (dist-template/, rebuilt
+      # with every version bump) served at /app/, next to the landing page.
+      - name: Add the live app
+        run: |
+          mkdir -p site/app
+          cp dist-template/index.html site/app/index.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

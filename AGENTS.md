@@ -1,4 +1,65 @@
-# Agent Instructions
+# PowerRoadmap for agents
+
+PowerRoadmap is a Gantt chart editor that lives in one HTML file. A chart has
+**rows** (grouped into sections), **tasks** (dated bars with percent complete),
+**milestones**, **brackets**, **dependencies** and **markers**, on a calendar
+with a scale (day to year), a today line and optional baselines.
+
+This file has two parts: **using PowerRoadmap** (you were given its bridge
+tools) and **working on this repository** (you were asked to change it).
+
+## Part 1: using PowerRoadmap
+
+### Connect
+
+The bridge server is `mcp/agent-bridge/server.mjs` (Node.js 20+, no
+dependencies): `{"command": "node", "args": ["<repo>/mcp/agent-bridge/server.mjs"]}`.
+The person opens their `PowerRoadmap.html` from disk (or `npm run dev` in this
+repo) and ticks **Settings → Agent bridge**. Pages on web origins, the hosted
+demo included, are refused by design. Call `get_status` first: it tells "no page
+connected" apart from "connected to an empty chart".
+
+### Read
+
+`get_document` (the chart as JSON), `get_view` (what is on screen, and what is
+off it), `get_render` (a picture of the chart, to check your work).
+
+### Write: one batch per turn
+
+`apply_batch({ops: [...]})` applies an ordered list as **one undo frame**,
+all-or-nothing. The person undoes your whole turn with one Ctrl+Z, and an invalid
+op changes nothing. Supply your own unique ids; later ops may use ids from
+earlier ones. Dates are `YYYY-MM-DD`.
+
+```json
+{"ops": [
+  {"op": "add_row",  "row":  {"id": "r1", "label": "Design", "groupId": null}},
+  {"op": "add_task", "task": {"id": "t1", "rowId": "r1", "label": "Wireframes",
+                              "start": "2026-03-02", "end": "2026-03-16"}}
+]}
+```
+
+Ops: `add_/update_/delete_` + `row`, `task`, `milestone`, `bracket`,
+`dependency`, `marker`; `delete_items` (clears a selection, use it instead of a
+string of deletes); `set_title`, `set_scale`, `set_theme`, `set_fiscal_year_start`,
+`set_grid_delimiter`, `set_weekend_display`, `set_allow_overlap`,
+`set_row_text_size`, `set_style_preset`; `capture_baseline`, `clear_baseline`.
+
+Starting from scratch? `new_document(title)` first: the app opens on sample data.
+
+### Be a good guest
+
+- Don't move the view as a side effect of editing. Use `set_viewport`,
+  `fit_to_tasks`, `reveal` or `select` only when the person asked to see something.
+- Several agents can connect. Writes take a short lease; `LOCKED` names the holder:
+  wait and retry. Reads never block.
+- `undo` / `redo` exist, but prefer a corrective batch over undoing the person's work.
+- Saving is the person's Ctrl+S.
+
+Related tools: [PowerPlan](https://github.com/CynaCons/powerplan) holds the plan
+as `PLAN.md`; PowerRoadmap is where it is presented as a schedule.
+
+## Part 2: working on this repository
 
 PowerRoadmap is run the **PowerFlow** way. PowerFlow is the method — one
 method, ten rules, two tools — and it lives in the `powerflow` skill, not in
