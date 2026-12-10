@@ -174,6 +174,11 @@ export function validateDocument(input: unknown): GanttDocument {
   if (style.allowOverlap !== undefined && typeof style.allowOverlap !== 'boolean') {
     throw new SchemaError('style.allowOverlap must be a boolean');
   }
+  // An unknown size is read as the default rather than refused: a file from a
+  // later version with a fourth size should still open (SRS-LAY-070).
+  if (style.rowTextSize !== undefined && typeof style.rowTextSize !== 'string') {
+    throw new SchemaError('style.rowTextSize must be a string');
+  }
 
   // Optional baseline
   const baseline = (input as { baseline?: unknown }).baseline;

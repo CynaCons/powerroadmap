@@ -14,6 +14,7 @@ import { gridDelimiterOf, weekendDisplayOf,
   rowSeparatorOf,
   rowSeparatorWidthOf,
   rowSeparatorScopeOf,
+  rowTextSizeOf,
 } from '../types/document';
 import type { GridDelimiter, ThemeName, WeekendDisplay } from '../types/document';
 import type { DocOp } from '../stores/docOps';
@@ -23,6 +24,7 @@ import {
   ROW_SEPARATOR_CHOICES,
   ROW_SEPARATOR_WIDTH_CHOICES,
   ROW_SEPARATOR_SCOPE_CHOICES,
+  ROW_TEXT_SIZE_CHOICES,
 } from './lookChoices';
 
 /**
@@ -440,6 +442,19 @@ function LookSection() {
           onPick={(delimiter) => patchCalendar({ gridDelimiter: delimiter })}
           ariaLabel="Grid delimiters"
           testId="settings-delimiter"
+        />
+      </Row>
+
+      {/* The row panel's names (SRS-LAY-070). An operation, like the
+          calendar settings, so an agent sets it the same way. */}
+      <Row label="Row text size">
+        <Choice
+          name="settings-rowtext"
+          value={rowTextSizeOf(style)}
+          options={ROW_TEXT_SIZE_CHOICES}
+          onPick={(size) => applyBatch([{ op: 'set_row_text_size', size }], 'user')}
+          ariaLabel="Row text size"
+          testId="settings-rowtext"
         />
       </Row>
 

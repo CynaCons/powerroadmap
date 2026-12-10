@@ -1,9 +1,9 @@
 import { useMemo, useState, memo } from 'react';
-import type { Row } from '../types/document';
+import { rowFontPx, rowTextSizeOf, type Row } from '../types/document';
 import { useDocumentStore } from '../stores/documentStore';
 import { useIsSelected } from '../stores/selectionStore';
 import { InlineLabel } from '../app/InlineLabel';
-import { truncateToGutter, nameX, levelShift, RIGHT_PAD, HIDDEN_COUNT_ROOM } from '../layout/gutterWidth';
+import { truncateToGutter, nameX, levelShift, RIGHT_PAD, hiddenCountRoom } from '../layout/gutterWidth';
 import { depthMap, parentMap, sectionIds, subtreeIds, descendantIds } from '../layout/rowTree';
 import { ROW_HEIGHT } from '../layout/engine';
 
@@ -99,6 +99,11 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const allRows = useDocumentStore((s) => s.doc.rows);
   const tasks = useDocumentStore((s) => s.doc.tasks);
+  // The planner's chosen size (SRS-LAY-070). Read here and in the auto-width
+  // alike, so a name measured at one size is never drawn at another.
+  const textSize = useDocumentStore((s) => rowTextSizeOf(s.doc.style));
+  const itemPx = rowFontPx(textSize, false);
+  const sectionPx = rowFontPx(textSize, true);
   /**
    * Reordering by hand (SRS-EDIT-091).
    *
@@ -187,11 +192,11 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
     for (const row of rows) {
       const group = sections.has(row.id);
       const x = nameX(depth.get(row.id) ?? 0, group);
-      const room = group && row.collapsed ? HIDDEN_COUNT_ROOM : 0;
-      out.set(row.id, truncateToGutter(row.label, width - x - RIGHT_PAD - room, group ? 12 : 11, group));
+      const room = group && row.collapsed ? hiddenCountRoom(textSize) : 0;
+      out.set(row.id, truncateToGutter(row.label, width - x - RIGHT_PAD - room, rowFontPx(textSize, group), group));
     }
     return out;
-  }, [rows, width, sections, depth]);
+  }, [rows, width, sections, depth, textSize]);
 
   const rails = useMemo(
     () => sectionRails(allRows, rows, rowOffsets, rowHeights),
@@ -269,10 +274,11 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
                 {!renaming && (
                   <text
                     x={nameX(level, true)}
-                    y={LANE_MID + 4}
+                    y={LANE_MID + sectionPx / 3}
                     fill="var(--color-text)"
-                    fontSize={12}
+                    fontSize={sectionPx}
                     fontWeight={600}
+                    data-pp-row-name="section"
                     style={{ cursor: 'text' }}
                   >
                     {fitted.get(row.id)}
@@ -290,7 +296,7 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
                         dx={7}
                         fill="var(--color-text-dim)"
                         fontWeight={400}
-                        fontSize={11}
+                        fontSize={itemPx}
                       >
                         {(() => {
                           const n = hiddenRowCount(allRows, row.id);
@@ -305,9 +311,13 @@ function RowGutterInner({ rows, rowHeights, rowOffsets, width }: Props) {
               !renaming && (
                 <text
                   x={nameX(level, false)}
-                  y={LANE_MID + 4}
-                  fill="var(--color-text-soft)"
-                  fontSize={11}
+                  y={LANE_MID + itemPx / 3}
+                  // Its own token, not --color-text-soft: that grey is right
+                  // for secondary chrome and wrong for the names the whole
+                  // chart is read by (SRS-THEME-010, owner report 2026-12-10).
+                  fill="var(--color-row-text)"
+                  fontSize={itemPx}
+                  data-pp-row-name="item"
                   style={{ cursor: 'text' }}
                 >
                   {fitted.get(row.id)}

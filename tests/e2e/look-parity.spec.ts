@@ -24,6 +24,7 @@ const LOOK_CONTROLS = [
   'Theme',
   'Bars on the same dates',
   'Grid delimiters',
+  'Row text size',
   'Row separator',
   'Weekend display',
 ] as const;

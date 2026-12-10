@@ -7,7 +7,7 @@ import { useSelectionStore } from '../stores/selectionStore';
 import { layoutDocument } from '../layout/engine';
 import { buildAxis, dateToX, xToDate } from '../layout/timeAxis';
 import { todayISO } from '../utils/dates';
-import { gridDelimiterOf, weekendDisplayOf } from '../types/document';
+import { gridDelimiterOf, weekendDisplayOf, rowTextSizeOf } from '../types/document';
 import { TimeAxis, DragDatePill, delimiterXs, nonWorkingBands } from '../renderer/TimeAxis';
 import { Rows } from '../renderer/Rows';
 import { Summaries } from '../renderer/Summaries';
@@ -112,7 +112,8 @@ export function ChartArea() {
   });
   const [draggingGutter, setDraggingGutter] = useState(false);
 
-  const autoGutterW = useMemo(() => gutterWidthFor(doc.rows), [doc.rows]);
+  const rowTextSize = rowTextSizeOf(doc.style);
+  const autoGutterW = useMemo(() => gutterWidthFor(doc.rows, undefined, rowTextSize), [doc.rows, rowTextSize]);
 
   // A chosen width holds at any window size; only the auto width drops to the
   // minimum on a narrow window (SRS-LAY-066).

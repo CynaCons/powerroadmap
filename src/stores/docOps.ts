@@ -31,7 +31,9 @@ import type {
   WeekendDisplay,
   DateAnchor,
   BarOutline,
+  RowTextSize,
 } from '../types/document';
+import { ROW_TEXT_SIZES } from '../types/document';
 import { BAR_OUTLINES, DATE_ANCHORS, GRID_DELIMITERS, WEEKEND_DISPLAYS } from '../types/document';
 import { canNestUnder, subtreeIds } from '../layout/rowTree';
 
@@ -58,6 +60,7 @@ export type DocOp =
   | { op: 'set_grid_delimiter'; delimiter: GridDelimiter }
   | { op: 'set_weekend_display'; display: WeekendDisplay }
   | { op: 'set_allow_overlap'; allow: boolean }
+  | { op: 'set_row_text_size'; size: RowTextSize }
   | { op: 'set_style_preset'; preset: string }
   | { op: 'add_row'; row: Row }
   | { op: 'update_row'; id: string; patch: Partial<Row> }
@@ -196,6 +199,12 @@ export function applyOp(doc: GanttDocument, op: DocOp): GanttDocument {
         throw new Error(`allowOverlap must be a boolean, got ${typeof op.allow}`);
       }
       return { ...doc, style: { ...doc.style, allowOverlap: op.allow } };
+
+    case 'set_row_text_size':
+      if (!ROW_TEXT_SIZES.includes(op.size)) {
+        throw new Error(`rowTextSize must be one of ${ROW_TEXT_SIZES.join(', ')}, got ${String(op.size)}`);
+      }
+      return { ...doc, style: { ...doc.style, rowTextSize: op.size } };
 
     case 'set_style_preset':
       if (typeof op.preset !== 'string' || op.preset.length === 0) {

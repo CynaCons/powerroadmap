@@ -148,6 +148,37 @@ export const DEFAULT_ROW_SEPARATOR_SCOPE: RowSeparatorScope = 'groups';
 /** Widths the picker offers. A rule heavier than this competes with the bars. */
 export const ROW_SEPARATOR_WIDTHS: readonly number[] = [1, 2, 3, 4];
 
+/**
+ * How large the names in the row panel are drawn (SRS-LAY-070).
+ *
+ * The panel drew a work package at 11px in a secondary grey, and the owner
+ * could not read it: "the visibility is a bit low for the tasks item in the
+ * left ... it's very small" (owner report 2026-12-10). The size is a property
+ * of the document, like the separator, so a plan printed or exported reads the
+ * way its author set it.
+ */
+export type RowTextSize = 'small' | 'medium' | 'large';
+export const ROW_TEXT_SIZES: readonly RowTextSize[] = ['small', 'medium', 'large'];
+/** Absent means medium. Small is what every chart drew before 2026-12-10. */
+export const DEFAULT_ROW_TEXT_SIZE: RowTextSize = 'medium';
+
+/** Font px for a work package and for a section heading, per size. */
+const ROW_TEXT_PX: Record<RowTextSize, { item: number; section: number }> = {
+  small: { item: 11, section: 12 },
+  medium: { item: 13, section: 14 },
+  large: { item: 15, section: 16 },
+};
+
+export function rowTextSizeOf(style: { rowTextSize?: RowTextSize } | undefined): RowTextSize {
+  const v = style?.rowTextSize;
+  return v && v in ROW_TEXT_PX ? v : DEFAULT_ROW_TEXT_SIZE;
+}
+
+export function rowFontPx(size: RowTextSize, isSection: boolean): number {
+  const px = ROW_TEXT_PX[size] ?? ROW_TEXT_PX[DEFAULT_ROW_TEXT_SIZE];
+  return isSection ? px.section : px.item;
+}
+
 export interface Milestone {
   id: string;
   rowId: string;
@@ -196,6 +227,8 @@ export interface StyleSettings {
   rowSeparatorWidth?: number;
   /** Absent means DEFAULT_ROW_SEPARATOR_SCOPE, which is what the chart drew before. */
   rowSeparatorScope?: RowSeparatorScope;
+  /** Absent means DEFAULT_ROW_TEXT_SIZE (SRS-LAY-070). */
+  rowTextSize?: RowTextSize;
   /**
    * Let bars that cover the same dates share one band instead of stacking
    * into lanes — think-cell's overlap (SRS-LAY-024).

@@ -11,6 +11,12 @@
   --color-border-hairline: rgba(0, 0, 0, 0.06);
   --color-text: #1C2430;
   --color-text-soft: #5A6472;
+  /* The work package names in the row panel (SRS-THEME-010). They were drawn
+     in --color-text-soft, a secondary grey, at 11px, and the owner could not
+     read them: "the visibility is a bit low for the tasks item in the left"
+     (owner report 2026-12-10). Near the body ink now; the section heading
+     keeps its lead through weight and size, not through greying its rows. */
+  --color-row-text: #2E3744;
   /* This token carries real text — the 10px popover field labels, the dialog
      choice descriptions, the settings facts, the status-bar version and the
      panel's group labels — so it has to clear WCAG AA for small text, not
@@ -128,6 +134,12 @@
   --color-border-hairline: rgba(0, 0, 0, 0.06);
   --color-text: #1C2430;
   --color-text-soft: #5A6472;
+  /* The work package names in the row panel (SRS-THEME-010). They were drawn
+     in --color-text-soft, a secondary grey, at 11px, and the owner could not
+     read them: "the visibility is a bit low for the tasks item in the left"
+     (owner report 2026-12-10). Near the body ink now; the section heading
+     keeps its lead through weight and size, not through greying its rows. */
+  --color-row-text: #2E3744;
   /* This token carries real text — the 10px popover field labels, the dialog
      choice descriptions, the settings facts, the status-bar version and the
      panel's group labels — so it has to clear WCAG AA for small text, not
@@ -187,6 +199,12 @@
   --color-border-hairline: rgba(255, 255, 255, 0.06);
   --color-text: #E9EBEE;
   --color-text-soft: #a1a5ad;
+  /* The work package names in the row panel (SRS-THEME-010). They were drawn
+     in --color-text-soft, a secondary grey, at 11px, and the owner could not
+     read them: "the visibility is a bit low for the tasks item in the left"
+     (owner report 2026-12-10). Near the body ink now; the section heading
+     keeps its lead through weight and size, not through greying its rows. */
+  --color-row-text: #D2D6DC;
   /* See the light theme: this tier carries small text and must clear AA. */
   --color-text-dim: #878D97;
   --color-text-mute: #4b5057;
@@ -228,6 +246,12 @@
   --color-border-soft: #cccccc;
   --color-text: #000000;
   --color-text-soft: #333333;
+  /* The work package names in the row panel (SRS-THEME-010). They were drawn
+     in --color-text-soft, a secondary grey, at 11px, and the owner could not
+     read them: "the visibility is a bit low for the tasks item in the left"
+     (owner report 2026-12-10). Near the body ink now; the section heading
+     keeps its lead through weight and size, not through greying its rows. */
+  --color-row-text: #111111;
   --color-text-dim: #777777;
   --color-accent: #000000;
   --color-accent-strong: #000000;
