@@ -1256,6 +1256,11 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] set_row_text_size operation for agents, read by the file schema [agent: claude]
 - [x] Release v2.41.0 and verify the published bytes [agent: claude]
 
+### Site — The landing page joins the Power tools family (no app release)
+**Goal:** One coherent design across all six Power tools sites (owner request 2026-12-13: "Be coherent across all power tools").
+- [x] site/ rebuilt on the shared site/family/ system: family bar, theme switch, framed screenshots, Power tools section [agent: claude]
+- [x] RELEASING.md Pages section says what Pages serves now (landing + /app/) [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration
