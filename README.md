@@ -103,6 +103,8 @@ on its own; together they cover plan, work and talk.
 - [PowerSpawn](https://github.com/CynaCons/PowerSpawn) starts coding agents and tracks them on
   an Agent Board ([PowerBoard](https://github.com/CynaCons/PowerBoard) standalone);
   [PowerChannel](https://github.com/CynaCons/PowerChannel) lets them talk.
+- [PowerConsensus](https://github.com/CynaCons/PowerConsensus) has agents from different vendors
+  agree on one document, measured and recorded (in design).
 
 ## Keyboard shortcuts
 
