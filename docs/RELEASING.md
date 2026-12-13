@@ -127,13 +127,10 @@ happens on its own. Verifying the published bytes (step 8) and the ledger
 
 ## GitHub Pages
 
-`deploy-site.yml` publishes `site/` on any push to `main` that touches it. The
-site is a landing page; it does not currently host a live demo of the app.
-
-PowerScroll seeds its Pages demo by injecting a workspace JSON into the
-single-file template (`scripts/build-pages-demo.mjs` + `site/demo-workspace.json`).
-Doing the same here — a Pages demo opening on a real sample chart — is the
-obvious next step for this surface and is registered in the backlog.
+`deploy-site.yml` publishes `site/` on any push to `main` that touches it, or
+`dist-template/`. The landing page is static HTML on the shared Power tools site
+system (`site/family/`, identical in all six Power tools repos); the workflow
+adds the committed single-file build as the live app at `/app/`.
 
 ## When a publish fails
 
