@@ -493,6 +493,14 @@ httpServer.on('upgrade', (req, socket) => {
   const drop = () => dropConnection(client);
   socket.on('close', drop);
   socket.on('error', drop);
+  // An upgraded HTTP socket is half-open by default: when a peer process exits,
+  // its FIN arrives as 'end' and 'close' never follows until this side ends too.
+  // Without this the hub listed every peer that had ever joined, for as long as
+  // the hub lived (SRS-ABR-075).
+  socket.on('end', () => {
+    socket.end();
+    drop();
+  });
 });
 
 function dropConnection(client) {
@@ -501,6 +509,7 @@ function dropConnection(client) {
     peers.delete(client);
     if (info) {
       // A peer that goes away must not keep the plan leased.
+      lastActive.delete(info.agentId);
       if (lock.holder === info.agentId) releaseLock('peer disconnected');
       const queued = waiting.indexOf(info.agentId);
       if (queued >= 0) waiting.splice(queued, 1);
@@ -625,11 +634,44 @@ function adoptPage(client) {
   pushAgents();
 }
 
-/** Who is attached, as the page should show it (SRS-ABR-073). */
+/**
+ * When each agent last called a tool, by agentId (SRS-ABR-074).
+ *
+ * Being attached is not the same as being at work. Every agent session started
+ * in a folder whose MCP config names this server spawns one of these processes,
+ * whether or not it ever looks at the plan, so a list of attached processes is
+ * mostly agents doing something else. The page shows who has actually used the
+ * plan, and only counts the rest.
+ * @type {Map<string, number>}
+ */
+const lastActive = new Map();
+/** Pushes are throttled to this, so a busy agent does not repaint Settings per call. */
+const ACTIVITY_PUSH_MS = 5_000;
+
+function noteActivity(agentId) {
+  const now = Date.now();
+  const previous = lastActive.get(agentId);
+  lastActive.set(agentId, now);
+  if (previous === undefined || now - previous >= ACTIVITY_PUSH_MS) pushAgents();
+}
+
+/** Who is attached, as the page should show it (SRS-ABR-073/074). */
 function agentsFrame() {
-  const agents = [{ label: AGENT_LABEL, role: 'hub', connectedAt: STARTED_AT }];
+  const agents = [
+    {
+      label: AGENT_LABEL,
+      role: 'hub',
+      connectedAt: STARTED_AT,
+      lastActiveAt: lastActive.get(AGENT_ID) ?? null,
+    },
+  ];
   for (const info of peers.values()) {
-    agents.push({ label: info.label, role: 'peer', connectedAt: info.connectedAt });
+    agents.push({
+      label: info.label,
+      role: 'peer',
+      connectedAt: info.connectedAt,
+      lastActiveAt: lastActive.get(info.agentId) ?? null,
+    });
   }
   return { type: 'agents', agents };
 }
@@ -788,6 +830,9 @@ function mcpToolText(id, payload, isError = false) {
  * is asked to do work. Self-healing beats coordinated shutdown.
  */
 function ensureTokenFileOwned() {
+  // Only the hub checks tokens. A peer writing its own would hand the page a
+  // token the hub refuses, the next time the page reconnects.
+  if (mode !== 'hub') return;
   try {
     if (existsSync(TOKEN_FILE)) {
       const current = JSON.parse(readFileSync(TOKEN_FILE, 'utf8'));
@@ -832,6 +877,7 @@ function bridgeFacts() {
  */
 async function runTool(name, args, agentId, label) {
   const { clientId, opId: callerOpId, ...params } = args ?? {};
+  noteActivity(agentId);
 
   // `get_status` is the one tool that must answer whatever is happening: with
   // no plan attached, and while someone else holds the lease (SRS-ABR-072).
@@ -1082,11 +1128,18 @@ function askHub(name, args) {
 /* Lifecycle                                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Remove the token file, but only this process's own. A peer never wrote it,
+ * and once peers began exiting with their agents (SRS-ABR-075), a peer that
+ * removed it on the way out left the live hub's page unable to fetch a token.
+ */
 function cleanup() {
   try {
+    const current = JSON.parse(readFileSync(TOKEN_FILE, 'utf8'));
+    if (current.pid !== process.pid || current.token !== SESSION_TOKEN) return;
     unlinkSync(TOKEN_FILE);
   } catch {
-    /* already gone */
+    /* already gone, or not ours to judge */
   }
 }
 
@@ -1131,12 +1184,50 @@ function start() {
 
 void start();
 
+/**
+ * Leave when the agent that started this process is gone (SRS-ABR-075).
+ *
+ * An MCP server lives on its stdin. When the agent host exits, stdin closes,
+ * but the open hub or peer socket kept this process alive regardless, and on
+ * Windows a parent that dies is not followed by its children at all. Each such
+ * orphan stayed on the bridge for good: listed to the planner as an agent,
+ * holding the hub port, and, as a hub, keeping every later agent a peer of a
+ * process nobody was driving. So: stdin's end is the agent leaving, and a
+ * parent that no longer exists is the agent leaving too, for hosts that die
+ * without closing the pipe.
+ */
+function shutdown(reason) {
+  log(`exiting: ${reason}`);
+  cleanup();
+  process.exit(0);
+}
+
+process.stdin.on('end', () => shutdown('the agent closed stdin'));
+process.stdin.on('close', () => shutdown('the agent closed stdin'));
+
+const PARENT_PID = process.ppid;
+const PARENT_POLL_MS = Number(process.env.POWERPLANNER_PARENT_POLL_MS ?? 5_000);
+
+/** True while the process that spawned this one still exists. */
+function parentAlive() {
+  // On POSIX an orphan is re-parented, so its ppid changes; on Windows it does
+  // not, so ask whether the original pid still exists.
+  if (process.ppid !== PARENT_PID) return false;
+  try {
+    process.kill(PARENT_PID, 0);
+    return true;
+  } catch (err) {
+    // EPERM: it exists but belongs to someone else, which is still alive.
+    return err?.code === 'EPERM';
+  }
+}
+
+if (PARENT_PID > 1) {
+  setInterval(() => {
+    if (!parentAlive()) shutdown(`the agent process ${PARENT_PID} is gone`);
+  }, PARENT_POLL_MS).unref();
+}
+
 process.on('exit', cleanup);
-process.on('SIGINT', () => {
-  cleanup();
-  process.exit(0);
-});
-process.on('SIGTERM', () => {
-  cleanup();
-  process.exit(0);
-});
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));

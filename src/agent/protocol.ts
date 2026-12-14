@@ -81,7 +81,7 @@ export interface DisplacedMessage {
 /** Agents attached to the bridge, pushed whenever the set changes (SRS-ABR-073). */
 export interface AgentsMessage {
   type: 'agents';
-  agents: Array<{ label: string; role: string; connectedAt: number }>;
+  agents: Array<{ label: string; role: string; connectedAt: number; lastActiveAt?: number | null }>;
 }
 
 /** Frames the server pushes outside of call/result. */

@@ -135,6 +135,35 @@ describe('what the panel is told (SRS-ABR-064/065/073)', () => {
   it('fills in a role and a time the server left out', async () => {
     const store = await freshStore();
     store.getState().setAgents([{ label: 'codex' }] as never);
-    expect(store.getState().agents[0]).toEqual({ label: 'codex', role: 'agent', connectedAt: 0 });
+    expect(store.getState().agents[0]).toEqual({
+      label: 'codex',
+      role: 'agent',
+      connectedAt: 0,
+      lastActiveAt: null,
+    });
+  });
+
+  // SRS-ABR-074/076: attached is not working. Only agents that called a tool
+  // recently are named; the rest are counted.
+  it('names only agents that used the plan in the last 10 minutes, newest first', async () => {
+    const { partitionAgents, AGENT_ACTIVE_MS } = await import('../../src/stores/bridgeStore');
+    const now = 1_000_000_000;
+    const agents = [
+      { label: 'hub-idle', role: 'hub', connectedAt: 1, lastActiveAt: null },
+      { label: 'old', role: 'peer', connectedAt: 1, lastActiveAt: now - AGENT_ACTIVE_MS },
+      { label: 'claude', role: 'peer', connectedAt: 1, lastActiveAt: now - 60_000 },
+      { label: 'codex', role: 'peer', connectedAt: 1, lastActiveAt: now - 1_000 },
+      { label: 'ghost', role: 'peer', connectedAt: 1, lastActiveAt: null },
+    ];
+    const { active, idle } = partitionAgents(agents, now);
+    expect(active.map((a) => a.label)).toEqual(['codex', 'claude']);
+    expect(idle).toBe(3);
+  });
+
+  it('says how long ago an agent last called', async () => {
+    const { sinceLabel } = await import('../../src/stores/bridgeStore');
+    expect(sinceLabel(1000, 1000 + 30_000)).toBe('just now');
+    expect(sinceLabel(0, 4 * 60_000 + 5)).toBe('4 min ago');
+    expect(sinceLabel(0, 125 * 60_000)).toBe('2 h ago');
   });
 });

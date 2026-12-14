@@ -26,6 +26,39 @@ export interface ConnectedAgent {
   label: string;
   role: string;
   connectedAt: number;
+  /**
+   * When this agent last called a bridge tool, or null if it never has
+   * (SRS-ABR-074). A server older than v2.44.1 does not send it, which reads
+   * as null: attached, not known to be working.
+   */
+  lastActiveAt: number | null;
+}
+
+/** An agent that called a tool within this long counts as working on the plan (SRS-ABR-076). */
+export const AGENT_ACTIVE_MS = 10 * 60_000;
+
+/**
+ * Split the attached agents into the ones the planner should see by name and a
+ * count of the rest (SRS-ABR-076). Every agent session whose MCP config names
+ * the bridge attaches a process, used or not, so listing them all named a crowd
+ * of agents that were doing something else entirely.
+ */
+export function partitionAgents(
+  agents: ConnectedAgent[],
+  now: number,
+): { active: ConnectedAgent[]; idle: number } {
+  const active = agents
+    .filter((a) => a.lastActiveAt !== null && now - a.lastActiveAt < AGENT_ACTIVE_MS)
+    .sort((a, b) => (b.lastActiveAt ?? 0) - (a.lastActiveAt ?? 0));
+  return { active, idle: agents.length - active.length };
+}
+
+/** "just now", "4 min ago", "1 h ago": how long since an agent's last call. */
+export function sinceLabel(at: number, now: number): string {
+  const minutes = Math.floor(Math.max(0, now - at) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  return `${Math.floor(minutes / 60)} h ago`;
 }
 
 function readEnabled(): boolean {
@@ -67,7 +100,7 @@ interface BridgeState {
   setUrl: (url: string) => void;
   setStatus: (status: BridgeStatus, error?: string | null) => void;
   noteCommand: (cmd: string) => void;
-  setAgents: (agents: ConnectedAgent[]) => void;
+  setAgents: (agents: Array<Omit<ConnectedAgent, 'lastActiveAt'> & { lastActiveAt?: number | null }>) => void;
 }
 
 export const useBridgeStore = create<BridgeState>((set) => ({
@@ -105,6 +138,7 @@ export const useBridgeStore = create<BridgeState>((set) => ({
           label: a.label,
           role: typeof a.role === 'string' ? a.role : 'agent',
           connectedAt: typeof a.connectedAt === 'number' ? a.connectedAt : 0,
+          lastActiveAt: typeof a.lastActiveAt === 'number' ? a.lastActiveAt : null,
         })),
     }),
 }));
