@@ -1261,6 +1261,17 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] site/ rebuilt on the shared site/family/ system: family bar, theme switch, framed screenshots, Power tools section [agent: claude]
 - [x] RELEASING.md Pages section says what Pages serves now (landing + /app/) [agent: claude]
 
+### v2.42.0 — Everything a person does, an agent can do (COMPLETE)
+**Goal:** Every interaction reachable by MCP, a row panel toolbar where the empty corner was, and folding side panels (owner, 2026-12-14: "every interaction that can be done by the user should also be doable by MCP"; "we should be able to collapse the left side panel and the right side panel").
+- [x] Audit UI actions against the bridge's tools and operations [agent: claude]
+- [x] SRS rows for the parity ops, the toolbar and folding panels [agent: claude]
+- [x] Operations for row rule, row index, indent, outdent and sections [agent: claude]
+- [x] set_view_options, export_document and new_document templates on the bridge [agent: claude]
+- [x] Row panel toolbar in the header corner, through the same operations [agent: claude]
+- [x] Fold the row panel and the side panel to a rail [agent: claude]
+- [x] Unit and e2e tests for the verbs, panels and bridge tools [agent: claude]
+- [x] Release v2.42.0 and verify the published bytes [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration

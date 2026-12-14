@@ -32,10 +32,12 @@ import type {
   DateAnchor,
   BarOutline,
   RowTextSize,
+  RowSeparator,
+  RowSeparatorScope,
 } from '../types/document';
-import { ROW_TEXT_SIZES } from '../types/document';
+import { ROW_TEXT_SIZES, ROW_SEPARATORS, ROW_SEPARATOR_SCOPES, ROW_SEPARATOR_WIDTHS } from '../types/document';
 import { BAR_OUTLINES, DATE_ANCHORS, GRID_DELIMITERS, WEEKEND_DISPLAYS } from '../types/document';
-import { canNestUnder, subtreeIds } from '../layout/rowTree';
+import { canNestUnder, subtreeIds, nestIndex, parentMap } from '../layout/rowTree';
 
 /**
  * A caution for whoever adds the next operation: it must dirty the document.
@@ -62,7 +64,34 @@ export type DocOp =
   | { op: 'set_allow_overlap'; allow: boolean }
   | { op: 'set_row_text_size'; size: RowTextSize }
   | { op: 'set_style_preset'; preset: string }
-  | { op: 'add_row'; row: Row }
+  /**
+   * The rule between rows (SRS-ABR-080): the one look setting the panel offered
+   * that had no operation. Any field left out keeps its current value.
+   */
+  | { op: 'set_row_separator'; separator?: RowSeparator; width?: number; scope?: RowSeparatorScope }
+  /** `index` places the row in the list, as the row menu's above/below do (SRS-ABR-081). */
+  | { op: 'add_row'; row: Row; index?: number }
+  /**
+   * The outline verbs of the row panel toolbar (SRS-ABR-082). Indent puts a row
+   * inside the row just above it at its own level; outdent takes it out of its
+   * section to land just after it. Both carry the row's whole subtree.
+   */
+  | { op: 'indent_row'; id: string }
+  | { op: 'outdent_row'; id: string }
+  /**
+   * A section (SRS-ABR-083). With `rowIds` it wraps those rows, which must share
+   * one parent, taking the place of the first of them. Without, it is a new
+   * section at `index` (default: the foot of the plan) holding one new row,
+   * `child` — a section with nothing in it is just a row.
+   */
+  | {
+      op: 'add_section';
+      section: { id: string; label: string };
+      rowIds?: string[];
+      child?: { id: string; label: string };
+      parentId?: string | null;
+      index?: number;
+    }
   | { op: 'update_row'; id: string; patch: Partial<Row> }
   | { op: 'delete_row'; id: string }
   | { op: 'move_row'; id: string; toIndex: number }
@@ -158,6 +187,43 @@ function requireAnchor(anchor: unknown): void {
   }
 }
 
+/**
+ * The row just above `id` at its own level: the nearest earlier row with the
+ * same parent. What indent puts it inside (SRS-ABR-082).
+ */
+export function rowAboveAtSameLevel(rows: Row[], id: string): string | null {
+  const parents = parentMap(rows);
+  const mine = parents.get(id) ?? null;
+  const at = rows.findIndex((r) => r.id === id);
+  for (let i = at - 1; i >= 0; i--) {
+    const p = parents.get(rows[i].id) ?? null;
+    if (p === mine) return rows[i].id;
+  }
+  return null;
+}
+
+/** Whether indent_row / outdent_row would apply to this row. */
+export function canIndentRow(rows: Row[], id: string): boolean {
+  return rows.some((r) => r.id === id) && rowAboveAtSameLevel(rows, id) !== null;
+}
+export function canOutdentRow(rows: Row[], id: string): boolean {
+  return parentMap(rows).has(id);
+}
+
+/**
+ * Re-parent a row and move it (with its subtree) to `to`, in move_row's index
+ * space. The new parent is opened, so the row does not vanish into a folded
+ * section the moment it is put there.
+ */
+function nestRow(doc: GanttDocument, id: string, parentId: string | null, to: number): GanttDocument {
+  let next = applyOp(doc, { op: 'update_row', id, patch: { groupId: parentId } });
+  next = applyOp(next, { op: 'move_row', id, toIndex: to });
+  if (parentId) {
+    next = { ...next, rows: next.rows.map((r) => (r.id === parentId && r.collapsed ? { ...r, collapsed: false } : r)) };
+  }
+  return next;
+}
+
 export function applyOp(doc: GanttDocument, op: DocOp): GanttDocument {
   switch (op.op) {
     case 'set_title':
@@ -212,10 +278,94 @@ export function applyOp(doc: GanttDocument, op: DocOp): GanttDocument {
       }
       return { ...doc, style: { ...doc.style, preset: op.preset } };
 
-    case 'add_row':
+    case 'set_row_separator': {
+      if (op.separator !== undefined && !ROW_SEPARATORS.includes(op.separator)) {
+        throw new Error(`rowSeparator must be one of ${ROW_SEPARATORS.join(', ')}, got ${String(op.separator)}`);
+      }
+      if (op.width !== undefined && !ROW_SEPARATOR_WIDTHS.includes(op.width)) {
+        throw new Error(`rowSeparatorWidth must be one of ${ROW_SEPARATOR_WIDTHS.join(', ')}, got ${String(op.width)}`);
+      }
+      if (op.scope !== undefined && !ROW_SEPARATOR_SCOPES.includes(op.scope)) {
+        throw new Error(`rowSeparatorScope must be one of ${ROW_SEPARATOR_SCOPES.join(', ')}, got ${String(op.scope)}`);
+      }
+      return {
+        ...doc,
+        style: {
+          ...doc.style,
+          ...(op.separator !== undefined ? { rowSeparator: op.separator } : {}),
+          ...(op.width !== undefined ? { rowSeparatorWidth: op.width } : {}),
+          ...(op.scope !== undefined ? { rowSeparatorScope: op.scope } : {}),
+        },
+      };
+    }
+
+    case 'add_row': {
       assertUniqueId(doc.rows, op.row.id, 'row');
       if (op.row.groupId === op.row.id) throw new Error(`row ${op.row.id} cannot be its own section`);
-      return { ...doc, rows: [...doc.rows, op.row] };
+      if (op.row.groupId) requireIndex(doc.rows, op.row.groupId, 'row');
+      if (op.index === undefined) return { ...doc, rows: [...doc.rows, op.row] };
+      if (typeof op.index !== 'number' || !Number.isFinite(op.index)) throw new Error('index must be a number');
+      const at = Math.max(0, Math.min(doc.rows.length, Math.trunc(op.index)));
+      return { ...doc, rows: [...doc.rows.slice(0, at), op.row, ...doc.rows.slice(at)] };
+    }
+
+    case 'indent_row': {
+      requireIndex(doc.rows, op.id, 'row');
+      const above = rowAboveAtSameLevel(doc.rows, op.id);
+      if (!above) throw new Error(`row ${op.id} has no row above it at its level to go inside`);
+      return nestRow(doc, op.id, above, nestIndex(doc.rows, op.id, above));
+    }
+
+    case 'outdent_row': {
+      requireIndex(doc.rows, op.id, 'row');
+      const parent = parentMap(doc.rows).get(op.id);
+      if (!parent) throw new Error(`row ${op.id} is not inside a section`);
+      const grand = parentMap(doc.rows).get(parent) ?? null;
+      // Just after the section it leaves: the foot of that section's subtree.
+      return nestRow(doc, op.id, grand, nestIndex(doc.rows, op.id, parent));
+    }
+
+    case 'add_section': {
+      const { section } = op;
+      if (!section || typeof section.id !== 'string' || !section.id) throw new Error('add_section needs section.id');
+      assertUniqueId(doc.rows, section.id, 'row');
+      const label = typeof section.label === 'string' && section.label ? section.label : 'New section';
+      const wrap = op.rowIds ?? [];
+      if (wrap.length > 0) {
+        const parents = parentMap(doc.rows);
+        for (const id of wrap) requireIndex(doc.rows, id, 'row');
+        const parentOf = (id: string) => parents.get(id) ?? null;
+        const parent = parentOf(wrap[0]);
+        if (wrap.some((id) => parentOf(id) !== parent)) {
+          throw new Error('add_section can only wrap rows that sit in the same section');
+        }
+        const inOrder = doc.rows.filter((r) => wrap.includes(r.id));
+        const first = doc.rows.findIndex((r) => r.id === inOrder[0].id);
+        let next: GanttDocument = {
+          ...doc,
+          rows: [...doc.rows.slice(0, first), { id: section.id, label, groupId: parent }, ...doc.rows.slice(first)],
+        };
+        for (const r of inOrder) next = nestRow(next, r.id, section.id, nestIndex(next.rows, r.id, section.id));
+        return next;
+      }
+      const child = op.child;
+      if (!child || typeof child.id !== 'string' || !child.id) {
+        throw new Error('add_section needs rowIds to wrap, or a child row to hold');
+      }
+      if (child.id === section.id) throw new Error('the section and its child need different ids');
+      assertUniqueId(doc.rows, child.id, 'row');
+      const parentId = op.parentId ?? null;
+      if (parentId) requireIndex(doc.rows, parentId, 'row');
+      const at =
+        op.index === undefined
+          ? parentId ? nestIndex(doc.rows, '\u0000', parentId) : doc.rows.length
+          : Math.max(0, Math.min(doc.rows.length, Math.trunc(op.index)));
+      const added: Row[] = [
+        { id: section.id, label, groupId: parentId },
+        { id: child.id, label: typeof child.label === 'string' && child.label ? child.label : 'New row', groupId: section.id },
+      ];
+      return { ...doc, rows: [...doc.rows.slice(0, at), ...added, ...doc.rows.slice(at)] };
+    }
 
     /**
      * Sections nest to any depth (SRS-LAY-062), so the one shape a new parent

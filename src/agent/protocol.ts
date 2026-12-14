@@ -43,7 +43,11 @@ export type BridgeMethod =
   | 'select'
   | 'fit_to_tasks'
   /** Scroll a row into view (SRS-ABR-026). Not a document change. */
-  | 'reveal';
+  | 'reveal'
+  /** Fold the panels, show the overlays (SRS-ABR-084). Not a document change. */
+  | 'set_view_options'
+  /** The plan as JSON, YAML or SVG text, the way File → Export writes it (SRS-ABR-085). */
+  | 'export_document';
 
 export interface HelloMessage {
   type: 'hello';
