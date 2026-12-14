@@ -6,6 +6,9 @@ import {
   getCurrentHandle,
   verifyWritePermission,
   writeHtmlToHandle,
+  pickUpdateTarget,
+  adoptUpdatedFile,
+  ownFileName,
   type FileSystemFileHandleLike,
 } from '../persistence/fileIo';
 
@@ -74,7 +77,7 @@ export interface UpdateInfo {
   tag?: string;
 }
 
-export type UpdateMode = 'live-swap' | 'download';
+export type UpdateMode = 'live-swap' | 'written-elsewhere' | 'download';
 /**
  * `inPlaceFailed` separates "there was no file to rewrite" from "the rewrite
  * was attempted and failed". Both fell through to the download branch and
@@ -83,8 +86,8 @@ export type UpdateMode = 'live-swap' | 'download';
  * already sitting in the downloads folder (SRS-PERS-025).
  */
 export type PerformUpdateResult =
-  | { ok: true; mode: UpdateMode; inPlaceFailed?: boolean }
-  | { ok: false };
+  | { ok: true; mode: UpdateMode; inPlaceFailed?: boolean; fileName?: string }
+  | { ok: false; cancelled?: boolean };
 
 /** Compare dotted numeric versions. Returns >0 when `a` is newer than `b`. */
 export function compareVersions(a: string, b: string): number {
@@ -281,6 +284,12 @@ export interface PerformUpdateDeps {
   reload?: () => void;
   download?: (name: string, content: string, mime?: string) => void;
   buildBackupHtml?: (doc: GanttDocument) => string;
+  /** Ask which HTML file to rewrite when the plan is bound to none (SRS-PERS-042). */
+  pickFile?: (suggestedName: string) => Promise<FileSystemFileHandleLike | 'cancelled' | null>;
+  /** Bind the page to the file the update just rewrote. */
+  adoptFile?: (handle: FileSystemFileHandleLike) => void;
+  /** Where this page was loaded from. */
+  location?: { protocol: string; pathname: string };
 }
 
 /**
@@ -305,6 +314,9 @@ export async function performUpdate(
   const reload = deps.reload ?? (() => window.location.reload());
   const download = deps.download ?? downloadFile;
   const buildBackup = deps.buildBackupHtml ?? buildEmbeddedHtml;
+  const pick = deps.pickFile ?? pickUpdateTarget;
+  const adopt = deps.adoptFile ?? adoptUpdatedFile;
+  const at = deps.location ?? (typeof window === 'undefined' ? { protocol: 'http:', pathname: '/' } : window.location);
 
   try {
     const safeName = (doc.title || 'plan').replace(/[^a-zA-Z0-9_\- ]/g, '_');
@@ -325,7 +337,24 @@ export async function performUpdate(
     // old version, so the update appeared to do nothing while the original was
     // already gone. A data file takes the download path, where nothing it
     // holds is touched.
-    if (handle && formatForName(handle.name) === 'html' && (await verify(handle))) target = handle;
+    let picked = false;
+    if (handle && formatForName(handle.name) === 'html') {
+      if (await verify(handle)) target = handle;
+    } else {
+      // No HTML file to rewrite: a plan opened by double-click and never saved
+      // through the app, or one bound to a data file. PowerScroll rewrites and
+      // reloads in these cases, and this app used to download a copy without a
+      // word — which read as "the update has no reload". Ask for the file
+      // instead, with the page's own name suggested (SRS-PERS-042). This is the
+      // first await of the click, so the picker still has its gesture.
+      const own = ownFileName(at);
+      const choice = await pick(own ?? `${safeName}.html`);
+      if (choice === 'cancelled') return { ok: false, cancelled: true };
+      if (choice) {
+        target = choice;
+        picked = true;
+      }
+    }
 
     const newHtml = await fetchTemplate(downloadUrl, tag ?? `v${newVersion}`);
     if (!newHtml) return { ok: false };
@@ -336,6 +365,14 @@ export async function performUpdate(
       // A safety copy before overwriting the file in place.
       download(`${safeName} (v${currentVersion} backup).html`, buildBackup(doc), 'text/html');
       if (await write(target, finalHtml)) {
+        // A picked file reloads into the new version only if it IS the page
+        // being shown. Otherwise the reload would re-serve the old build and
+        // read as an update that did nothing; say where it went instead.
+        const ownName = ownFileName(at);
+        if (picked && target.name !== ownName) {
+          return { ok: true, mode: 'written-elsewhere', fileName: target.name };
+        }
+        if (picked) adopt(target);
         reload();
         return { ok: true, mode: 'live-swap' };
       }
