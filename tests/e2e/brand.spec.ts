@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * SRS-LAY-071: the header wears the Power tools family Roadmap mark, in the
+ * SRS-LAY-072: the header wears the Power tools family Roadmap mark, in the
  * rose, in both themes. Measured colour, not class names: the old mark was a
  * gradient, so a tile that still resolves to the gradient (or to nothing)
  * fails here with the colour it found.
@@ -16,7 +16,7 @@ const tileFill = (page: Page) =>
 const setTheme = (page: Page, theme: 'light' | 'dark') =>
   page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
 
-test.describe('header brand (SRS-LAY-071)', () => {
+test.describe('header brand (SRS-LAY-072)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.locator('.app-header .brand svg').first().waitFor({ state: 'visible' });

@@ -1,7 +1,9 @@
 import {
   MousePointer2, Plus, Diamond, Hand, BoxSelect, ChevronDown,
   ZoomIn, ZoomOut, Maximize2, Settings2, Rows3, Flag, Brackets as BracketIcon,
+  PanelRightClose, PanelRightOpen,
 } from 'lucide-react';
+import { useLayoutStore } from '../stores/layoutStore';
 import { useToolStore, type Tool } from '../stores/toolStore';
 import { resolveInsertTarget } from './insertTarget';
 import type { Selectable } from '../stores/selectionStore';
@@ -81,6 +83,8 @@ export function CommandBar() {
   const fit = useViewportStore((s) => s.fit);
   const doc = useDocumentStore((s) => s.doc);
   const selection = useSelectionStore((s) => s.items);
+  const sidePanelCollapsed = useLayoutStore((s) => s.sidePanelCollapsed);
+  const togglePanel = useLayoutStore((s) => s.toggle);
 
   const setSelection = useSelectionStore((s) => s.setSelection);
   const reveal = useViewportStore((s) => s.reveal);
@@ -138,8 +142,44 @@ export function CommandBar() {
     reveal(rowId);
   };
 
+  /*
+   * Folded to a rail (SRS-LAY-071, owner 2026-12-14: "we should be able to
+   * collapse the left side panel and the right side panel"). The rail keeps
+   * the one button that brings the panel back, where the fold button was.
+   */
+  if (sidePanelCollapsed) {
+    return (
+      <aside className="cmdbar cmdbar--collapsed" role="toolbar" aria-label="Command bar">
+        <button
+          type="button"
+          className="cmdbar__fold"
+          data-testid="side-panel-fold"
+          onClick={() => togglePanel('sidePanel')}
+          title="Show the side panel"
+          aria-label="Show the side panel"
+          aria-expanded={false}
+        >
+          <PanelRightOpen size={15} strokeWidth={1.75} />
+        </button>
+      </aside>
+    );
+  }
+
   return (
     <aside className="cmdbar" role="toolbar" aria-label="Command bar">
+      <div className="cmdbar__top">
+        <button
+          type="button"
+          className="cmdbar__fold"
+          data-testid="side-panel-fold"
+          onClick={() => togglePanel('sidePanel')}
+          title="Hide the side panel"
+          aria-label="Hide the side panel"
+          aria-expanded
+        >
+          <PanelRightClose size={15} strokeWidth={1.75} />
+        </button>
+      </div>
       {/*
         What is armed, said out loud (SRS-EDIT-027).
 

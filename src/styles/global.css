@@ -1909,3 +1909,118 @@ rect[data-pp-kind='marker']:hover {
   fill: var(--color-accent);
   fill-opacity: 0.14;
 }
+
+/* ------------------------------------------------------------------
+ * Row panel toolbar (SRS-EDIT-092) and folded panels (SRS-LAY-071).
+ *
+ * The toolbar sits in the corner above the row names, the height of the
+ * calendar header, on the panel's own colour so the corner reads as the head
+ * of the row list rather than as a gap. Its bottom rule is the chart's header
+ * rule, which now runs the full width.
+ * ------------------------------------------------------------------ */
+.rowbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  background: var(--color-bg-panel);
+  border-right: 1px solid var(--color-border-soft);
+  border-bottom: 1px solid var(--color-border-soft);
+  z-index: 2;
+}
+.rowbar--collapsed { justify-content: center; padding: 0; }
+.rowbar__verbs { display: flex; align-items: center; min-width: 0; }
+.rowbar__group { display: flex; gap: 2px; }
+.rowbar__group + .rowbar__group {
+  margin-left: 4px;
+  padding-left: 4px;
+  border-left: 1px solid var(--color-border-hairline);
+}
+.rowbar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.rowbar__btn:hover:not(:disabled) { background: var(--color-bg-subtle); }
+.rowbar__btn:active:not(:disabled) { background: var(--color-accent-soft); color: var(--color-accent); }
+.rowbar__btn:disabled { color: var(--color-text-soft); opacity: 0.45; cursor: default; }
+.rowbar__btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.rowbar__fold { color: var(--color-text-soft); flex-shrink: 0; }
+
+.cmdbar__top {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px -2px -2px;
+  flex-shrink: 0;
+}
+.cmdbar__fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+.cmdbar__fold:hover { background: var(--color-bg-subtle); color: var(--color-text); }
+.cmdbar__fold:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.cmdbar--collapsed { padding: 8px 4px; align-items: center; overflow: hidden; }
+
+.app-shell--panel-folded { grid-template-columns: minmax(0, 1fr) 36px; }
+@media (max-width: 1000px) {
+  .app-shell--panel-folded { grid-template-columns: minmax(0, 1fr); }
+  .app-shell--panel-folded .cmdbar--collapsed { height: auto; flex-direction: row; justify-content: flex-end; }
+}
+.app-shell--compact.app-shell--panel-folded { grid-template-columns: minmax(0, 1fr); }
+.app-shell--compact .cmdbar--collapsed { height: auto; flex-direction: row; justify-content: flex-end; }
+
+@media print {
+  .rowbar, .cmdbar__top { display: none; }
+}
+.rowbar__more { position: relative; margin-left: 4px; padding-left: 4px; border-left: 1px solid var(--color-border-hairline); }
+.rowbar__verbs > .rowbar__more:first-child { margin-left: 0; padding-left: 0; border-left: 0; }
+.rowbar__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  z-index: 5;
+}
+.rowbar__menuitem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.rowbar__menuitem:hover:not(:disabled) { background: var(--color-bg-subtle); }
+.rowbar__menuitem:disabled { color: var(--color-text-soft); opacity: 0.5; cursor: default; }

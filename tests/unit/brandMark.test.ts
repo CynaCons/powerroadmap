@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// SRS-LAY-071: one mark for the app and its website.
+// SRS-LAY-072: one mark for the app and its website.
 const read = (p: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../..', p), 'utf8').trim();
 
-describe('brand mark (SRS-LAY-071)', () => {
+describe('brand mark (SRS-LAY-072)', () => {
   it('the favicon is the family Roadmap mark', () => {
     expect(read('public/favicon.svg')).toBe(read('site/family/marks/roadmap.svg'));
   });

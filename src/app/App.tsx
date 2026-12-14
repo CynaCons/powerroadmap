@@ -11,6 +11,7 @@ import { CommandPalette } from './CommandPalette';
 import { NewRoadmapDialog } from './NewRoadmapDialog';
 import { DetailsDialog } from './DetailsDialog';
 import { useDocumentStore } from '../stores/documentStore';
+import { useLayoutStore } from '../stores/layoutStore';
 import { initBridge } from '../agent/bridgeInit';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { readEmbeddedDocument } from '../persistence/embedded';
@@ -29,6 +30,7 @@ export function App({ compact = false }: AppProps) {
   const doc = useDocumentStore((s) => s.doc);
   const setDocument = useDocumentStore((s) => s.setDocument);
   const replaceDocument = useDocumentStore((s) => s.replaceDocument);
+  const sidePanelCollapsed = useLayoutStore((s) => s.sidePanelCollapsed);
   const didHydrate = useRef(false);
   const [pendingRestore, setPendingRestore] = useState<GanttDocument | null>(null);
 
@@ -116,7 +118,13 @@ export function App({ compact = false }: AppProps) {
   useEffect(() => initBridge(), []);
 
   return (
-    <div className={compact ? 'app-shell app-shell--compact' : 'app-shell'}>
+    <div
+      className={[
+        'app-shell',
+        compact ? 'app-shell--compact' : '',
+        sidePanelCollapsed ? 'app-shell--panel-folded' : '',
+      ].filter(Boolean).join(' ')}
+    >
       <Header />
       <ChartArea />
       <CommandBar />

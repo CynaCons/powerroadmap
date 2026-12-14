@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('PowerRoadmap smoke', () => {
   test('loads and shows sample chart', async ({ page }) => {
     await page.goto('/');
-    // Header brand. The wordmark is outlined to paths (SRS-LAY-071), so it is
+    // Header brand. The wordmark is outlined to paths (SRS-LAY-072), so it is
     // found by its accessible name rather than by text.
     await expect(
       page.locator('.app-header').getByRole('img', { name: 'PowerRoadmap' }),

@@ -93,7 +93,7 @@ const LOCK_MAX_HOLD_MS = Number(process.env.POWERPLANNER_LOCK_MAX_HOLD_MS ?? 120
  * must still be able to read, and above all to call `get_status` and find out
  * what it is blocked on.
  */
-const READ_ONLY = new Set(['get_status', 'get_document', 'get_view', 'get_render']);
+const READ_ONLY = new Set(['get_status', 'get_document', 'get_view', 'get_render', 'export_document']);
 
 /** When this process came up, so presence can say how long an agent has been there. */
 const STARTED_AT = Date.now();
@@ -153,7 +153,15 @@ const TOOLS = [
       'Operations: set_title, set_scale, set_fiscal_year_start, set_theme, ' +
       'set_grid_delimiter (none|day|week|month|quarter), set_weekend_display (off|shaded), ' +
       'set_allow_overlap, set_row_text_size (small|medium|large: row panel names), set_style_preset, ' +
-      'add_row/update_row/delete_row, add_task/update_task/delete_task, ' +
+      'set_row_separator {separator?: none|solid|dashed|dotted, width?: 1-4, scope?: groups|all}, ' +
+      'set_working_days {days: [0-6], 0 = Sunday}, set_holidays {dates: [YYYY-MM-DD]}, ' +
+      'add_row {row, index?} (index places it in the list; omitted = the end), update_row (label, groupId, collapsed), delete_row, ' +
+      'move_row {id, toIndex} (carries its subtree; index into the rows left once it is lifted out), ' +
+      'indent_row {id} (into the row just above it at its level, as the row panel\'s Indent does), ' +
+      'outdent_row {id} (out of its section, landing just after it), ' +
+      'add_section {section: {id, label}, rowIds?: [...]} wraps rows that share one parent, or ' +
+      '{section, child: {id, label}, parentId?, index?} makes a new section holding one new row, ' +
+      'add_task/update_task/delete_task, ' +
       'add_milestone/update_milestone/delete_milestone, ' +
       'add_bracket/update_bracket/delete_bracket, ' +
       'add_dependency/update_dependency/delete_dependency, ' +
@@ -181,10 +189,16 @@ const TOOLS = [
   },
   {
     name: 'new_document',
-    description: 'Replace the document with a blank plan. Use this before authoring from scratch — the app boots with sample data.',
+    description:
+      'Replace the document with a new plan, as File → New roadmap does. Blank unless `template` names one of the chooser\'s: ' +
+      'blank, sample (the worked example), product-launch, sprint, hiring-plan, marketing-campaign. ' +
+      'Use this before authoring from scratch — the app boots with sample data.',
     inputSchema: {
       type: 'object',
-      properties: { title: { type: 'string' } },
+      properties: {
+        title: { type: 'string' },
+        template: { type: 'string', description: 'A New roadmap template id. Omit for a blank plan.' },
+      },
       additionalProperties: false,
     },
   },
@@ -229,6 +243,36 @@ const TOOLS = [
     name: 'fit_to_tasks',
     description: 'Fit the viewport to the full date range of the document.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'set_view_options',
+    description:
+      'Change what the person sees without changing the plan: fold or open the row panel (names, left) and the side panel (tools and settings, right), ' +
+      'show or hide the critical path and the baseline overlays, turn snap on or off. Any field left out stays as it is. ' +
+      'These are the person\'s own screen, so change them only when asked. Makes no undo frame. get_view reports them under `options`.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        rowPanel: { type: 'string', enum: ['open', 'collapsed'] },
+        sidePanel: { type: 'string', enum: ['open', 'collapsed'] },
+        criticalPath: { type: 'boolean' },
+        baseline: { type: 'boolean' },
+        snap: { type: 'boolean' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'export_document',
+    description:
+      'The plan as text, the way File → Export writes it: json, yaml, or svg (the chart as drawn, styles inlined). ' +
+      'Returns the content; downloads nothing. For a PNG, use get_render.',
+    inputSchema: {
+      type: 'object',
+      properties: { format: { type: 'string', enum: ['json', 'yaml', 'svg'] } },
+      required: ['format'],
+      additionalProperties: false,
+    },
   },
   {
     name: 'select',
