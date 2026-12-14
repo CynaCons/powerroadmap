@@ -5,7 +5,13 @@ import { X, Palette, CalendarDays, Save, Bot, Info } from 'lucide-react';
 import { APP_VERSION } from '../version';
 import { useDocumentStore } from '../stores/documentStore';
 import { useFileStore } from '../stores/fileStore';
-import { useBridgeStore, BRIDGE_STATUS_LABEL } from '../stores/bridgeStore';
+import {
+  useBridgeStore,
+  BRIDGE_STATUS_LABEL,
+  partitionAgents,
+  sinceLabel,
+  type ConnectedAgent,
+} from '../stores/bridgeStore';
 import { checkForUpdate, performUpdate, type UpdateInfo } from '../utils/updateChecker';
 import { formatForName, getBoundFormat, getCurrentHandle, saveAs } from '../persistence/fileIo';
 import { notify } from '../stores/noticeStore';
@@ -650,6 +656,52 @@ function SavingSection() {
 /* Agent bridge                                                        */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Who is working on the plan, by name, and how many other sessions are merely
+ * attached (SRS-ABR-076). Re-reads the clock every 30 s so "just now" ages.
+ */
+function BridgeAgents({ agents }: { agents: ConnectedAgent[] }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  // A new frame is news: re-read the clock with it, or a call that just arrived
+  // could be judged against a time up to 30 s old.
+  useEffect(() => setNow(Date.now()), [agents]);
+
+  const { active, idle } = partitionAgents(agents, now);
+  const idleText = `${idle} other agent session${idle === 1 ? '' : 's'} attached, not using this plan`;
+  return (
+    <>
+      {active.length > 0 ? (
+        <span className="settings-panel__hint" data-testid="settings-bridge-agents">
+          Working on this plan:{' '}
+          {active.map((a, i) => (
+            <span key={`${a.label}-${i}`} data-testid="settings-bridge-agent">
+              {i > 0 ? ', ' : ''}
+              {a.label} ({sinceLabel(a.lastActiveAt ?? now, now)})
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span className="settings-panel__hint" data-testid="settings-bridge-agents">
+          No agent has used this plan in the last 10 minutes.
+        </span>
+      )}
+      {idle > 0 && (
+        <span
+          className="settings-panel__hint settings-panel__muted"
+          data-testid="settings-bridge-idle"
+          title="Every agent session started where this bridge is configured attaches, even if it never opens the plan. Only agents that have called a tool in the last 10 minutes are named."
+        >
+          {idleText}
+        </span>
+      )}
+    </>
+  );
+}
+
 function BridgeSection() {
   const enabled = useBridgeStore((s) => s.enabled);
   const status = useBridgeStore((s) => s.status);
@@ -703,11 +755,7 @@ function BridgeSection() {
             )}
           </div>
 
-          {agents.length > 0 && (
-            <span className="settings-panel__hint" data-testid="settings-bridge-agents">
-              Attached: {agents.map((a) => a.label).join(', ')}
-            </span>
-          )}
+          {agents.length > 0 && <BridgeAgents agents={agents} />}
 
           {status === 'displaced' && (
             <span className="settings-panel__hint is-warn" data-testid="settings-bridge-displaced">

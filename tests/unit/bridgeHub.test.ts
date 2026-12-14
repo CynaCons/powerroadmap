@@ -1,8 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn, execFileSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { connect, type Socket } from 'node:net';
 import { createHash, randomBytes } from 'node:crypto';
-import { resolve, dirname } from 'node:path';
+import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encodeFrame, FrameReader, OPCODE } from '../../mcp/agent-bridge/frames.mjs';
 
@@ -39,7 +41,7 @@ afterEach(() => {
   for (const s of sockets.splice(0)) s.destroy();
 });
 
-function startServer(port: number, label: string): Server {
+function startServer(port: number, label: string, cwd: string = REPO_ROOT): Server {
   const proc = spawn(process.execPath, [SERVER], {
     env: {
       ...process.env,
@@ -48,7 +50,7 @@ function startServer(port: number, label: string): Server {
       POWERPLANNER_BRIDGE_TIMEOUT_MS: '4000',
       POWERPLANNER_LOCK_IDLE_MS: '1500',
     },
-    cwd: REPO_ROOT,
+    cwd,
     stdio: ['pipe', 'pipe', 'pipe'],
   });
 
@@ -385,5 +387,138 @@ describe('bridge server topology (SRS-ABR-070/071/072/007)', () => {
     // on: an origin the server CAN serve a token to must still present one, and
     // a foreign origin is refused outright (SRS-ABR-040/044).
     await expect(fakePage(port, { origin: 'https://evil.example' })).rejects.toThrow(/403/);
+  }, 20000);
+
+  // SRS-ABR-074: attached is not the same as working. The page is told who has
+  // called a tool, so it can name those agents and only count the rest.
+  it('tells the page which agents have used the plan', async () => {
+    const port = portFor();
+    const hub = startServer(port, 'first');
+    await until(() => hub.stderr().includes('hub: listening'), 5000, 'the hub to listen');
+    const peer = startServer(port, 'second');
+    await until(() => peer.stderr().includes('joined the hub'), 5000, 'the peer to join');
+
+    const page = await fakePage(port);
+    await until(() => hub.stderr().includes('hello from'), 5000, 'the page to be adopted');
+    page.answer(() => ({ title: 'A plan' }));
+
+    type Frame = { type: string; agents: Array<{ label: string; lastActiveAt: number | null }> };
+    const latest = () =>
+      [...page.frames].reverse().find((f) => f.type === 'agents') as Frame | undefined;
+    await until(() => (latest()?.agents.length ?? 0) === 2, 3000, 'both agents listed');
+    expect(latest()!.agents.every((a) => a.lastActiveAt === null)).toBe(true);
+
+    const before = Date.now();
+    await peer.call('get_document');
+    await until(
+      () => typeof latest()?.agents.find((a) => a.label === 'second')?.lastActiveAt === 'number',
+      3000,
+      'the activity push',
+    );
+    const agents = latest()!.agents;
+    expect(agents.find((a) => a.label === 'second')!.lastActiveAt).toBeGreaterThanOrEqual(before - 5);
+    expect(agents.find((a) => a.label === 'first')!.lastActiveAt).toBeNull();
+  }, 25000);
+
+  // SRS-ABR-075: a process whose agent has gone must leave, or it stays on the
+  // list (and on the port) for good.
+  it('exits when its agent closes stdin, and drops off the list', async () => {
+    const port = portFor();
+    const hub = startServer(port, 'first');
+    await until(() => hub.stderr().includes('hub: listening'), 5000, 'the hub to listen');
+    const peer = startServer(port, 'second');
+    await until(() => peer.stderr().includes('joined the hub'), 5000, 'the peer to join');
+
+    peer.proc.stdin.end();
+    await until(() => peer.proc.exitCode !== null, 5000, 'the peer to exit');
+    expect(peer.stderr()).toContain('the agent closed stdin');
+
+    let labels: string[] = [];
+    const deadline = Date.now() + 3000;
+    while (Date.now() < deadline) {
+      const body = parse((await hub.call('get_status')).text);
+      labels = body.bridge.agents.map((a: { label: string }) => a.label);
+      if (labels.length === 1) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(labels).toEqual(['first']);
+  }, 25000);
+
+  it.skipIf(process.platform === 'win32')('exits when the process that started it dies without closing stdin', async () => {
+    const port = portFor();
+    // A stand-in agent host whose death does NOT end the server's stdin: the
+    // server reads a FIFO it also holds open for writing, so no EOF can ever
+    // come. Only the parent watchdog can notice the host is gone.
+    const dir = mkdtempSync(join(tmpdir(), 'ppbridge-'));
+    const fifo = join(dir, 'stdin');
+    execFileSync('mkfifo', [fifo]);
+    const host = spawn(
+      process.execPath,
+      [
+        '-e',
+        `const { spawn } = require('node:child_process');
+         const fd = require('node:fs').openSync(${JSON.stringify(fifo)}, 'r+');
+         const c = spawn(process.execPath, [${JSON.stringify(SERVER)}], { stdio: [fd, 'ignore', 'inherit'] });
+         process.stdout.write(String(c.pid) + '\\n');
+         setInterval(() => {}, 1000);`,
+      ],
+      {
+        cwd: REPO_ROOT,
+        env: {
+          ...process.env,
+          POWERPLANNER_BRIDGE_PORT: String(port),
+          POWERPLANNER_AGENT_NAME: 'orphan',
+          POWERPLANNER_PARENT_POLL_MS: '200',
+        },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    );
+    let err = '';
+    host.stderr.setEncoding('utf8');
+    host.stderr.on('data', (c: string) => { err += c; });
+    let out = '';
+    host.stdout.setEncoding('utf8');
+    host.stdout.on('data', (c: string) => { out += c; });
+    try {
+      await until(() => err.includes('hub: listening'), 5000, 'the orphan-to-be to listen');
+      const pid = Number(out.trim());
+      expect(pid).toBeGreaterThan(0);
+
+      host.kill('SIGKILL');
+      const alive = () => {
+        try { process.kill(pid, 0); return true; } catch { return false; }
+      };
+      await until(() => !alive(), 5000, 'the orphaned server to exit');
+      expect(err).toMatch(/exiting: the agent process \d+ is gone/);
+    } finally {
+      host.kill('SIGKILL');
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  // Once peers exit with their agents, a peer must not take the hub's token
+  // file with it, nor overwrite it with a token the hub would refuse.
+  it("leaves the hub's token file alone when a peer calls a tool or exits", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ppbridge-token-'));
+    try {
+      const port = portFor();
+      const hub = startServer(port, 'first', dir);
+      await until(() => hub.stderr().includes('hub: listening'), 5000, 'the hub to listen');
+      const tokenFile = join(dir, '.powerplanner-bridge.json');
+      const before = readFileSync(tokenFile, 'utf8');
+      expect(JSON.parse(before).pid).toBe(hub.proc.pid);
+
+      const peer = startServer(port, 'second', dir);
+      await until(() => peer.stderr().includes('joined the hub'), 5000, 'the peer to join');
+      await peer.call('get_status');
+      expect(readFileSync(tokenFile, 'utf8')).toBe(before);
+
+      peer.proc.stdin.end();
+      await until(() => peer.proc.exitCode !== null, 5000, 'the peer to exit');
+      expect(existsSync(tokenFile)).toBe(true);
+      expect(readFileSync(tokenFile, 'utf8')).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 20000);
 });
