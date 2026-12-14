@@ -353,6 +353,48 @@ export function downloadFile(name: string, content: string | Blob, mime = 'text/
   }, 60_000);
 }
 
+/**
+ * Ask which HTML file an update should rewrite (SRS-PERS-042).
+ *
+ * Used when the plan is bound to no HTML file: opened by double-click and
+ * never saved through the app, or bound to a `.json` or `.yaml` file that must
+ * never receive the application. PowerScroll updates in place in those cases
+ * because it remembers the file more loosely; here the planner is asked once
+ * instead, with the page's own file name suggested, so the update lands in the
+ * file they have open and the page reloads into the new version.
+ *
+ * Must be the FIRST await of the click: the picker needs the gesture.
+ * Returns `'cancelled'` when the planner closed the picker, `null` when the
+ * browser has no picker at all.
+ */
+export async function pickUpdateTarget(
+  suggestedName: string,
+): Promise<FileSystemFileHandleLike | 'cancelled' | null> {
+  if (typeof window === 'undefined' || !window.showSaveFilePicker) return null;
+  try {
+    return await window.showSaveFilePicker({ suggestedName, types: FILE_PICKER_TYPES });
+  } catch (e) {
+    if ((e as { name?: string }).name === 'AbortError') return 'cancelled';
+    return null;
+  }
+}
+
+/** Bind to a file an update just rewrote, so the reloaded page saves there. */
+export function adoptUpdatedFile(handle: FileSystemFileHandleLike): void {
+  bindTo(handle, 'html');
+}
+
+/** The name of the HTML file this page was opened from, when it was opened from disk. */
+export function ownFileName(at: { protocol: string; pathname: string } = window.location): string | null {
+  if (at.protocol !== 'file:') return null;
+  const last = at.pathname.split('/').pop() ?? '';
+  try {
+    return decodeURIComponent(last) || null;
+  } catch {
+    return last || null;
+  }
+}
+
 /** The file this plan is bound to, if the user opened or saved one. */
 export function getCurrentHandle(): FileSystemFileHandleLike | null {
   return currentHandle;

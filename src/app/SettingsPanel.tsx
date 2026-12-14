@@ -96,8 +96,11 @@ type UpdateStatus =
   | 'available'
   | 'up-to-date'
   | 'updating-live'
+  | 'updating-pick'
   | 'updating-download'
   | 'downloaded'
+  | 'written-elsewhere'
+  | 'cancelled'
   | 'failed';
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
@@ -758,6 +761,7 @@ function AboutSection() {
   const [status, setStatus] = useState<UpdateStatus>('idle');
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [inPlaceFailed, setInPlaceFailed] = useState(false);
+  const [writtenTo, setWrittenTo] = useState<string | null>(null);
 
   const check = async () => {
     setStatus('checking');
@@ -780,14 +784,40 @@ function AboutSection() {
     // asks the same question `performUpdate` does. A plan bound to a `.json`
     // file is never rewritten in place (SRS-PERS-040), so saying "updating
     // this file" there told the planner the opposite of what happened.
+    // With no HTML file bound, a browser with a file picker asks which file to
+    // rewrite (SRS-PERS-042), so the note says so while the picker is up.
     const bound = getCurrentHandle();
-    setStatus(bound && formatForName(bound.name) === 'html' ? 'updating-live' : 'updating-download');
+    const hasPicker = typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
+    setStatus(
+      bound && formatForName(bound.name) === 'html'
+        ? 'updating-live'
+        : hasPicker
+          ? 'updating-pick'
+          : 'updating-download',
+    );
 
     const result = await performUpdate(doc, APP_VERSION, info.latestVersion, info.tag, info.downloadUrl);
 
     if (!result.ok) {
+      if (result.cancelled) {
+        // Visible either way: an update that ends with nothing on screen reads
+        // as a button that does nothing.
+        setStatus('cancelled');
+        notify('Update cancelled. Nothing was changed.');
+        return;
+      }
       setStatus('failed');
       notify('The update could not be fetched.', 'fail');
+      return;
+    }
+    if (result.mode === 'written-elsewhere') {
+      setWrittenTo(result.fileName ?? null);
+      setStatus('written-elsewhere');
+      notify(`Wrote version ${info.latestVersion} to ${result.fileName}. Open that file to continue.`, 'done');
+      return;
+    }
+    if (result.mode === 'live-swap') {
+      notify(`Updating to version ${info.latestVersion}. Reloading…`, 'done');
       return;
     }
     // live-swap reloads the page, so there is nothing left to show.
@@ -812,7 +842,7 @@ function AboutSection() {
           <span className="settings-panel__mono" data-testid="settings-app-version">
             PowerRoadmap v{APP_VERSION}
           </span>
-          {status !== 'checking' && status !== 'available' && (
+          {status !== 'checking' && status !== 'available' && status !== 'cancelled' && !status.startsWith('updating') && (
             <button type="button" className="settings-panel__btn" onClick={check} data-testid="settings-check-update">
               Check for updates
             </button>
@@ -820,7 +850,7 @@ function AboutSection() {
           {status === 'checking' && (
             <span className="settings-panel__muted" data-testid="settings-update-checking">Checking…</span>
           )}
-          {status === 'available' && info && (
+          {(status === 'available' || status === 'cancelled') && info && (
             <>
               <span style={{ color: 'var(--color-bridge-on)' }}>v{info.latestVersion} available</span>
               <button
@@ -844,7 +874,12 @@ function AboutSection() {
           {status === 'available' && `Version ${info?.latestVersion} is available.`}
           {status === 'updating-live' &&
             'Updating this file in place. A backup is saved first, then the page reloads.'}
+          {status === 'updating-pick' &&
+            'Choose this plan\'s HTML file (the one open in this tab) so it can be updated in place. The page reloads afterwards.'}
           {status === 'updating-download' && 'Downloading the new version with this plan inside it.'}
+          {status === 'written-elsewhere' &&
+            `Wrote version ${info?.latestVersion} to ${writtenTo ?? 'the chosen file'}. That is not the file open in this tab, so open it to continue.`}
+          {status === 'cancelled' && 'Update cancelled. Nothing was changed.'}
           {status === 'downloaded' && !inPlaceFailed &&
             'Downloaded. Open the new file to continue — the one you have now is untouched.'}
           {status === 'downloaded' && inPlaceFailed &&
@@ -858,7 +893,7 @@ function AboutSection() {
             </>
           )}
           {(status === 'idle' || status === 'checking') &&
-            'Updating keeps this plan and swaps the app around it. If this file was opened from disk, it is rewritten in place.'}
+            'Updating keeps this plan and swaps the app around it. The file open in this tab is rewritten in place and the page reloads; if the app does not know that file yet, it asks for it once.'}
         </p>
       </Row>
     </Section>

@@ -130,3 +130,79 @@ describe('performUpdate', () => {
     expect(deps.fetchTemplate).toHaveBeenCalledWith(undefined, 'v2.17.0');
   });
 });
+
+/**
+ * SRS-PERS-042. Owner, 2026-12-14: PowerRoadmap's update had no reload where
+ * PowerScroll's had one. A plan opened by double-click is bound to no file, so
+ * the update downloaded a copy and left the tab as it was.
+ */
+describe('performUpdate with no HTML file bound', () => {
+  const fileHandle = (name: string) => ({ name }) as unknown as FileSystemFileHandleLike;
+  const fromDisk = { protocol: 'file:', pathname: '/C:/Users/me/Desktop/My%20plan.html' };
+  const deps = (pickResult: FileSystemFileHandleLike | 'cancelled' | null, bound: FileSystemFileHandleLike | null = null) => ({
+    fetchTemplate: vi.fn(async (_url?: string, _tag?: string) => TEMPLATE as string | null),
+    writeHandle: vi.fn(async (_h: FileSystemFileHandleLike, _html: string) => true),
+    verifyWrite: vi.fn(async (_h: FileSystemFileHandleLike) => true),
+    reload: vi.fn(),
+    download: vi.fn((_name: string, _content: string, _mime?: string) => {}),
+    buildBackupHtml: () => '<html>backup</html>',
+    getHandle: () => bound,
+    pickFile: vi.fn(async (_suggested: string) => pickResult),
+    adoptFile: vi.fn((_h: FileSystemFileHandleLike) => {}),
+    location: fromDisk,
+  });
+
+  it('asks for the file, suggesting the page\'s own name, before fetching anything', async () => {
+    const d = deps(fileHandle('My plan.html'));
+    const order: string[] = [];
+    d.pickFile.mockImplementation(async (_s: string) => { order.push('pick'); return fileHandle('My plan.html'); });
+    d.fetchTemplate.mockImplementation(async () => { order.push('fetch'); return TEMPLATE; });
+    await performUpdate(doc, '2.16.0', '2.17.0', 'v2.17.0', undefined, d);
+    expect(d.pickFile).toHaveBeenCalledWith('My plan.html');
+    expect(order).toEqual(['pick', 'fetch']);
+  });
+
+  it('rewrites the picked file, binds it and reloads when it is the page being shown', async () => {
+    const d = deps(fileHandle('My plan.html'));
+    const result = await performUpdate(doc, '2.16.0', '2.17.0', 'v2.17.0', undefined, d);
+    expect(result).toEqual({ ok: true, mode: 'live-swap' });
+    expect(d.writeHandle).toHaveBeenCalledOnce();
+    expect(d.writeHandle.mock.calls[0][1]).toContain(doc.title);
+    expect(d.adoptFile).toHaveBeenCalledOnce();
+    expect(d.reload).toHaveBeenCalledOnce();
+  });
+
+  it('writes and names another file without reloading into the old build', async () => {
+    const d = deps(fileHandle('elsewhere.html'));
+    const result = await performUpdate(doc, '2.16.0', '2.17.0', 'v2.17.0', undefined, d);
+    expect(result).toEqual({ ok: true, mode: 'written-elsewhere', fileName: 'elsewhere.html' });
+    expect(d.writeHandle).toHaveBeenCalledOnce();
+    expect(d.reload).not.toHaveBeenCalled();
+    expect(d.adoptFile).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing and reports the cancel when the picker is closed', async () => {
+    const d = deps('cancelled');
+    const result = await performUpdate(doc, '2.16.0', '2.17.0', 'v2.17.0', undefined, d);
+    expect(result).toEqual({ ok: false, cancelled: true });
+    expect(d.fetchTemplate).not.toHaveBeenCalled();
+    expect(d.writeHandle).not.toHaveBeenCalled();
+    expect(d.download).not.toHaveBeenCalled();
+  });
+
+  it('never writes the application into a bound .json file; it asks for an HTML file instead', async () => {
+    const d = deps(fileHandle('My plan.html'), fileHandle('sprint.json'));
+    const result = await performUpdate(doc, '2.16.0', '2.17.0', 'v2.17.0', undefined, d);
+    expect(result).toEqual({ ok: true, mode: 'live-swap' });
+    expect(d.verifyWrite).not.toHaveBeenCalled();
+    expect(d.writeHandle.mock.calls[0][0].name).toBe('My plan.html');
+  });
+
+  it('downloads, as before, when the browser has no file picker', async () => {
+    const d = deps(null);
+    const result = await performUpdate(doc, '2.16.0', '2.17.0', 'v2.17.0', undefined, d);
+    expect(result).toEqual({ ok: true, mode: 'download' });
+    expect(d.download).toHaveBeenCalledOnce();
+    expect(d.reload).not.toHaveBeenCalled();
+  });
+});

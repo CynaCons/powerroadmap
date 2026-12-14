@@ -1281,6 +1281,14 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] Release v2.43.0 and verify the published bytes [agent: claude]
 - [x] New Roadmap mark copied to the other six family sites [agent: claude]
 
+### v2.44.0 — Updates reload the open file, as PowerScroll's do (COMPLETE)
+**Goal:** Update rewrites the file open in the tab and reloads, instead of quietly downloading a copy (owner, 2026-12-14: "the overall update flow works different from power scroll. I don't see the reload option").
+- [x] SRS-PERS-042: with no HTML file bound, ask for the file (page's own name suggested) [agent: claude]
+- [x] Rewrite and reload when the picked file is this page; name any other file; cancel changes nothing and says so [agent: claude]
+- [x] A .json-bound plan still never receives the application [agent: claude]
+- [x] Unit tests for pick, reload, elsewhere, cancel, json and no-picker paths [agent: claude]
+- [x] Release v2.44.0 and verify the published bytes [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration
@@ -1339,7 +1347,6 @@ See git for full historical web iterations (v0–v2).
 - Give the agent bridge a settings section that ships
 - Show the bound file and its save state in Settings
 - Put the chart's look and input settings in the panel
-- Match PowerScroll's update, reload and save wording
 - Repeat the calendar header on every printed page
 - Say something when an opened file holds an impossible date
 - Check dates on the write side, not only on read
