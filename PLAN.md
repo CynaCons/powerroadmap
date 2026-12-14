@@ -1289,14 +1289,14 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] Unit tests for pick, reload, elsewhere, cancel, json and no-picker paths [agent: claude]
 - [x] Release v2.44.0 and verify the published bytes [agent: claude]
 
-### v2.44.1 — The bridge lists only agents that are really there
+### v2.44.1 — The bridge lists only agents that are really there (COMPLETE)
 **Goal:** Settings names agents that used the plan, not every idle or orphaned bridge process (owner, 2026-12-14: "Always list lots of agents that are not real actually").
 - [x] SRS rows for presence by activity and for orphan exit [agent: claude]
 - [x] A bridge process exits when the agent that started it is gone [agent: claude]
 - [x] The agents frame carries when each agent last used the plan [agent: claude]
 - [x] Settings lists active agents and counts idle bridge sessions [agent: claude]
 - [x] Unit tests for orphan exit, activity stamps and the list [agent: claude]
-- [ ] Release v2.44.1 and verify the published bytes [agent: claude]
+- [x] Release v2.44.1 and verify the published bytes [agent: claude]
 
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
