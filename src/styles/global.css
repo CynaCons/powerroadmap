@@ -1,6 +1,11 @@
 /* PowerRoadmap — design tokens & global styles */
 
 :root {
+  /* Brand: the Power tools family hue for Roadmap (site/family/power.css,
+     --hue-roadmap). Dark flips to the light rose tile with an ink glyph, the
+     same way the family bar draws its marks on a dark page. */
+  --brand-rose: #be3468;
+  --brand-glyph: #ffffff;
   /* Neutrals */
   --color-bg: #FBFBFA;
   --color-bg-elev: #ffffff;
@@ -190,6 +195,8 @@
 }
 
 [data-theme='dark'] {
+  --brand-rose: #f17ca7;
+  --brand-glyph: #0f1214;
   --color-bg: #15181C;
   --color-bg-elev: #1C2026;
   --color-bg-panel: #171B20;
