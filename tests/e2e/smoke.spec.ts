@@ -3,8 +3,11 @@ import { test, expect } from '@playwright/test';
 test.describe('PowerRoadmap smoke', () => {
   test('loads and shows sample chart', async ({ page }) => {
     await page.goto('/');
-    // Header brand
-    await expect(page.locator('.app-header').getByText('PowerRoadmap')).toBeVisible();
+    // Header brand. The wordmark is outlined to paths (SRS-LAY-071), so it is
+    // found by its accessible name rather than by text.
+    await expect(
+      page.locator('.app-header').getByRole('img', { name: 'PowerRoadmap' }),
+    ).toBeVisible();
     // The inspector column is gone; editing lives in the command bar (C3).
     await expect(page.locator('.inspector')).toHaveCount(0);
     // Chart SVG renders. There is one now: the minimap that used to follow it

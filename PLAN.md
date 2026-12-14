@@ -1261,6 +1261,15 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] site/ rebuilt on the shared site/family/ system: family bar, theme switch, framed screenshots, Power tools section [agent: claude]
 - [x] RELEASING.md Pages section says what Pages serves now (landing + /app/) [agent: claude]
 
+### v2.43.0 — One face: the family Roadmap mark in the app
+**Goal:** The app wears the same rose mark as its website and the family bar (owner pick 2026-12-14: proposal B, "Milestone").
+- [x] Four logo and title proposals on a canvas for the owner to pick [agent: claude]
+- [x] SRS row for the family mark in header, favicon and icons [agent: claude]
+- [x] Header lockup: rose milestone tile and outlined Recursive wordmark [agent: claude]
+- [x] Favicon, add-in icons and family mark redrawn as the milestone tile [agent: claude]
+- [ ] Release v2.43.0 and verify the published bytes [agent: claude]
+- [ ] New Roadmap mark copied to the other six family sites [agent: claude]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration
