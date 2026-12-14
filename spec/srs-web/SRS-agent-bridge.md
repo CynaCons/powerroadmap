@@ -123,3 +123,22 @@ session recorder and is out of scope here.
 - SRS-ABR-005 remains in the table as superseded rather than deleted, so the
   reasoning that replaced it stays findable from the id that tests and commits
   already cite.
+
+## Parity with the interface, 2026-12-14
+
+Owner, 2026-12-14: "every interaction that can be done by the user should also
+be doable by MCP." Audited against the row menu, the command bar, the settings
+panel, the command palette and the keymap. What a person can do and these rows
+do not cover is left out on purpose: Save and Open (the person's own files,
+SRS-ABR-006), Print, tool arming and dragging (an agent writes the result with
+`update_*` instead of performing the gesture), and the agent bridge switch itself.
+
+| ID | Requirement | Rationale | Verification | Trace |
+|----|-------------|-----------|--------------|-------|
+| SRS-ABR-080 | `set_row_separator` shall set the rule between rows (style, width 1-4, scope), each part optional, validated against the values the settings panel offers. | The row rule was the one look setting in the panel with no operation. | Test: `tests/unit/rowPanelVerbs.test.ts`, `tests/e2e/agent-bridge.spec.ts` | `stores/docOps` |
+| SRS-ABR-081 | `add_row` shall take an optional `index` placing the row in the list, and shall refuse a parent that does not exist. | The row menu adds above and below a row; an agent could only append and then compute a move. | Test: `tests/unit/rowPanelVerbs.test.ts` | `stores/docOps` |
+| SRS-ABR-082 | `indent_row` shall put a row, with its subtree, inside the nearest row above it at its own level, opening that row if folded; `outdent_row` shall take a row out of its section to land just after it. Each shall fail with a reason where it cannot apply. | The row panel toolbar's Indent and Outdent (SRS-EDIT-092), expressed as operations so the two cannot differ. | Test: `tests/unit/rowPanelVerbs.test.ts`, `tests/e2e/agent-bridge.spec.ts` | `stores/docOps` |
+| SRS-ABR-083 | `add_section` shall wrap rows that share one parent in a new section in the place of the first, or, given no rows, add a section holding one new child row at an index. | "Wrap in a new section" and the toolbar's Add section. A section with no row in it is only a row, so a new one carries a child. | Test: `tests/unit/rowPanelVerbs.test.ts`, `tests/e2e/agent-bridge.spec.ts` | `stores/docOps` |
+| SRS-ABR-084 | `set_view_options` shall fold or open the row panel and the side panel and show or hide the critical path, the baseline and snap, changing no document state; `get_view` shall report them under `options`. | Each is a control a person has and an agent did not. | Test: `tests/e2e/agent-bridge.spec.ts` | `agent/AgentBridge`; `agent/feedback` `viewOptions` |
+| SRS-ABR-085 | `export_document` shall return the plan as JSON, YAML or SVG text, the same content File → Export writes, and shall download nothing. | Export was reachable only as a download in the person's browser. | Test: `tests/e2e/agent-bridge.spec.ts` | `agent/AgentBridge`; `persistence/fileIo` `serializeChartSvg` |
+| SRS-ABR-086 | `new_document` shall take an optional `template` naming a New roadmap choice, and shall refuse an unknown one naming the valid ids. | The New roadmap chooser offers templates; an agent could only start blank. | Test: `tests/e2e/agent-bridge.spec.ts` | `agent/AgentBridge` |

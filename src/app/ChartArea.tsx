@@ -17,6 +17,8 @@ import { Milestones } from '../renderer/Milestones';
 import { Brackets } from '../renderer/Brackets';
 import { Dependencies, DependencyHits } from '../renderer/Dependencies';
 import { Markers } from '../renderer/Markers';
+import { RowPanelToolbar, ROWBAR_FULL_W } from './RowPanelToolbar';
+import { useLayoutStore, RAIL_W } from '../stores/layoutStore';
 import { RowGutter } from '../renderer/RowGutter';
 import { POINTER_EVENTS, useChartInteractions } from './useChartInteractions';
 import type { ChartGeometry } from '../layout/geometry';
@@ -113,11 +115,19 @@ export function ChartArea() {
   const [draggingGutter, setDraggingGutter] = useState(false);
 
   const rowTextSize = rowTextSizeOf(doc.style);
-  const autoGutterW = useMemo(() => gutterWidthFor(doc.rows, undefined, rowTextSize), [doc.rows, rowTextSize]);
+  // Never narrower than the row panel's toolbar, so its verbs show whole until
+  // the planner chooses a narrower panel (SRS-EDIT-092).
+  const autoGutterW = useMemo(
+    () => Math.max(ROWBAR_FULL_W, gutterWidthFor(doc.rows, undefined, rowTextSize)),
+    [doc.rows, rowTextSize],
+  );
 
   // A chosen width holds at any window size; only the auto width drops to the
   // minimum on a narrow window (SRS-LAY-066).
-  const ROW_GUTTER_W = panelWidthFor(gutterW, autoGutterW, size.width);
+  // Folded, the panel is a rail that keeps only the toolbar's unfold button
+  // (SRS-LAY-071).
+  const rowPanelCollapsed = useLayoutStore((s) => s.rowPanelCollapsed);
+  const ROW_GUTTER_W = rowPanelCollapsed ? RAIL_W : panelWidthFor(gutterW, autoGutterW, size.width);
 
   // The latest width, for the release handler to store without re-subscribing
   // the window listeners on every pixel of the drag.
@@ -497,9 +507,11 @@ export function ChartArea() {
               width={size.width}
             />
           </g>
-          <g transform={`translate(0 ${AXIS_TOTAL_H - scrollY})`}>
-            <RowGutter rows={layout.visibleRows} rowHeights={layout.rowHeights} rowOffsets={layout.rowOffsets} width={ROW_GUTTER_W} />
-          </g>
+          {!rowPanelCollapsed && (
+            <g transform={`translate(0 ${AXIS_TOTAL_H - scrollY})`}>
+              <RowGutter rows={layout.visibleRows} rowHeights={layout.rowHeights} rowOffsets={layout.rowOffsets} width={ROW_GUTTER_W} />
+            </g>
+          )}
         </g>
 
         {/* Everything right of the gutter, clipped to the plot area */}
@@ -642,11 +654,13 @@ export function ChartArea() {
           )}
         </g>
 
-        {/* Bottom border between axis and chart */}
+        {/* Bottom border between axis and chart. The row panel's toolbar
+            draws the same rule under the corner (SRS-EDIT-092). */}
         <line x1={ROW_GUTTER_W} y1={AXIS_TOTAL_H} x2={size.width} y2={AXIS_TOTAL_H} stroke="var(--color-border-soft)" />
       {/* Resize grip for the row list, drawn last so nothing paints over it.
-          Wider than the rule it sits on, because a 1px target is not a target. */}
-      <rect
+          Wider than the rule it sits on, because a 1px target is not a target.
+          A folded panel has no width to drag. */}
+      {!rowPanelCollapsed && <rect
           x={ROW_GUTTER_W - 4}
           y={0}
           width={8}
@@ -662,7 +676,7 @@ export function ChartArea() {
           onDoubleClick={(e) => { e.stopPropagation(); resetGutter(); }}
         >
           <title>Drag to resize the row list. Double-click to fit the names.</title>
-        </rect>
+        </rect>}
 
         {/* The live date readout, last and unclipped (SRS-TAX-058). A drag runs
             past the edges of the plot and a pill inside the plot clip would be
@@ -671,6 +685,7 @@ export function ChartArea() {
           <DragDatePill pill={dragPill} minX={ROW_GUTTER_W} maxX={ROW_GUTTER_W + chartWidth} />
         )}
       </svg>
+      {!printing && <RowPanelToolbar width={ROW_GUTTER_W} height={AXIS_TOTAL_H} />}
     </div>
   );
 }

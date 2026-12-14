@@ -43,7 +43,21 @@ Ops: `add_/update_/delete_` + `row`, `task`, `milestone`, `bracket`,
 `dependency`, `marker`; `delete_items` (clears a selection, use it instead of a
 string of deletes); `set_title`, `set_scale`, `set_theme`, `set_fiscal_year_start`,
 `set_grid_delimiter`, `set_weekend_display`, `set_allow_overlap`,
-`set_row_text_size`, `set_style_preset`; `capture_baseline`, `clear_baseline`.
+`set_row_text_size`, `set_style_preset`, `set_row_separator`, `set_working_days`,
+`set_holidays`; `capture_baseline`, `clear_baseline`.
+
+Rows are an outline: `add_row` takes an optional `index`, `move_row` carries a
+row's subtree, `indent_row` / `outdent_row` are the row panel's Indent and
+Outdent, and `add_section` wraps rows (`rowIds`) or makes a new section with
+one `child` row.
+
+Not the plan but the screen: `set_view_options` folds the row panel or the
+side panel and toggles the critical path, baseline and snap.
+`export_document({format: json|yaml|svg})` returns the export as text.
+`new_document` takes a `template` id from the New roadmap chooser.
+
+Everything a person can do in the app, an agent can do through these, except
+Save, Open and Print (the person's own files) and the bridge switch itself.
 
 Starting from scratch? `new_document(title)` first: the app opens on sample data.
 

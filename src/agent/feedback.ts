@@ -26,6 +26,9 @@
 import { useDocumentStore } from '../stores/documentStore';
 import { useViewportStore } from '../stores/viewportStore';
 import { useSelectionStore } from '../stores/selectionStore';
+import { useLayoutStore } from '../stores/layoutStore';
+import { useViewStore } from '../stores/viewStore';
+import { useEditStore } from '../stores/editStore';
 import { addDays } from '../utils/dates';
 
 /** Longest side of the raster, in CSS pixels. */
@@ -60,6 +63,27 @@ export interface OffScreenCensus {
   right: number;
 }
 
+export interface ViewOptions {
+  rowPanel: 'open' | 'collapsed';
+  sidePanel: 'open' | 'collapsed';
+  criticalPath: boolean;
+  baseline: boolean;
+  snap: boolean;
+}
+
+/** The view options as they stand. Browser state, never the document's. */
+export function viewOptions(): ViewOptions {
+  const layout = useLayoutStore.getState();
+  const view = useViewStore.getState();
+  return {
+    rowPanel: layout.rowPanelCollapsed ? 'collapsed' : 'open',
+    sidePanel: layout.sidePanelCollapsed ? 'collapsed' : 'open',
+    criticalPath: view.showCriticalPath,
+    baseline: view.showBaseline,
+    snap: useEditStore.getState().snapEnabled,
+  };
+}
+
 export interface ViewSummary {
   startDate: string;
   endDate: string;
@@ -68,6 +92,12 @@ export interface ViewSummary {
   gridDelimiter: string;
   weekendDisplay: string;
   selection: Array<{ kind: string; id: string }>;
+  /**
+   * What `set_view_options` sets (SRS-ABR-084): the two panels and the two
+   * overlays, so an agent can read back what it changed and what the person
+   * changed by hand.
+   */
+  options: ViewOptions;
   /**
    * The visible chart area in CSS pixels, and how much plan lies past it.
    *
@@ -406,6 +436,7 @@ export function viewSummary(): ViewSummary {
     gridDelimiter: doc.calendar.gridDelimiter ?? 'week',
     weekendDisplay: doc.calendar.weekendDisplay ?? 'shaded',
     selection: useSelectionStore.getState().items.map((i) => ({ kind: i.kind, id: i.id })),
+    options: viewOptions(),
     viewportPx: {
       width,
       plotWidth: Math.round(plotWidth),

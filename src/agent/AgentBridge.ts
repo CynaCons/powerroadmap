@@ -26,6 +26,13 @@ import { DocOpError } from '../stores/docOps';
 // be reused for any of it because it triggers a download (design review F7).
 import { renderChart, viewSummary, type ViewSummary } from './feedback';
 import { startDocument } from '../app/documentActions';
+import { NEW_ROADMAP_CHOICES } from '../utils/templates';
+import { useLayoutStore } from '../stores/layoutStore';
+import { useViewStore } from '../stores/viewStore';
+import { useEditStore } from '../stores/editStore';
+import { toYaml } from '../persistence/yaml';
+import { serializeChartSvg } from '../persistence/fileIo';
+import type { GanttDocument } from '../types/document';
 
 /** How many frames the census waits for the chart to catch up before giving up. */
 const RENDER_WAIT_FRAMES = 30;
@@ -432,7 +439,23 @@ export class AgentBridge {
 
       case 'new_document': {
         this.assertRevision(params.expectedRevision as number | undefined);
-        const doc = blankDocument(typeof params.title === 'string' ? params.title : undefined);
+        // A template from the New roadmap chooser (SRS-ABR-086): what a person
+        // picks there, an agent can name here. Blank when none is named.
+        const templateId = params.template;
+        let doc: GanttDocument;
+        if (templateId === undefined || templateId === 'blank') {
+          doc = blankDocument(typeof params.title === 'string' ? params.title : undefined);
+        } else {
+          const choice = NEW_ROADMAP_CHOICES.find((c) => c.id === templateId);
+          if (!choice) {
+            throw new BridgeError(
+              'VALIDATION_FAILED',
+              `unknown template '${String(templateId)}'; one of ${NEW_ROADMAP_CHOICES.map((c) => c.id).join(', ')}`,
+            );
+          }
+          doc = JSON.parse(JSON.stringify(choice.build())) as GanttDocument;
+          if (typeof params.title === 'string') doc.title = params.title;
+        }
         // Same validation path as loading a file — an agent is untrusted input.
         const validated = validateDocument(doc);
         // `startDocument`, not `replaceDocument`: the save target is module
@@ -512,6 +535,59 @@ export class AgentBridge {
         const width = document.querySelector('.chart-area')?.clientWidth ?? 800;
         useViewportStore.getState().fit(min, max, Math.max(100, width - 200));
         return { startDate: min, endDate: max };
+      }
+
+      /**
+       * The view a person sets by hand and an agent could not (SRS-ABR-084):
+       * the two panels folded or open, the critical path and the baseline
+       * overlays, snap. Browser state, not the document's, so no history frame.
+       */
+      case 'set_view_options': {
+        const { rowPanel, sidePanel, criticalPath, baseline, snap } = params;
+        const panel = (v: unknown, name: string) => {
+          if (v === undefined) return undefined;
+          if (v !== 'open' && v !== 'collapsed') {
+            throw new BridgeError('VALIDATION_FAILED', `${name} must be 'open' or 'collapsed'`);
+          }
+          return v === 'collapsed';
+        };
+        const flag = (v: unknown, name: string) => {
+          if (v === undefined) return undefined;
+          if (typeof v !== 'boolean') throw new BridgeError('VALIDATION_FAILED', `${name} must be a boolean`);
+          return v;
+        };
+        // Validate everything before changing anything.
+        const row = panel(rowPanel, 'rowPanel');
+        const side = panel(sidePanel, 'sidePanel');
+        const cp = flag(criticalPath, 'criticalPath');
+        const bl = flag(baseline, 'baseline');
+        const sn = flag(snap, 'snap');
+        const layout = useLayoutStore.getState();
+        if (row !== undefined) layout.setCollapsed('rowPanel', row);
+        if (side !== undefined) layout.setCollapsed('sidePanel', side);
+        if (cp !== undefined) useViewStore.getState().setShowCriticalPath(cp);
+        if (bl !== undefined) useViewStore.getState().setShowBaseline(bl);
+        if (sn !== undefined) useEditStore.getState().setSnap(sn);
+        const view = await this.settledView();
+        return { options: view.options, view };
+      }
+
+      /**
+       * File → Export, as text (SRS-ABR-085). The bridge never downloads: the
+       * agent gets the content and decides where it goes.
+       */
+      case 'export_document': {
+        const format = params.format;
+        const doc = useDocumentStore.getState().doc;
+        if (format === 'json') return { format, content: JSON.stringify(doc, null, 2) };
+        if (format === 'yaml') return { format, content: toYaml(doc) };
+        if (format === 'svg') {
+          await this.settledView();
+          const content = serializeChartSvg();
+          if (content === null) throw new BridgeError('VALIDATION_FAILED', 'there is no chart on screen to export');
+          return { format, content };
+        }
+        throw new BridgeError('VALIDATION_FAILED', "format must be 'json', 'yaml' or 'svg'");
       }
 
       case 'select': {

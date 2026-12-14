@@ -524,6 +524,65 @@ test.describe('web agent bridge', () => {
     expect(payload.error).toBe('UNKNOWN_ID');
   });
 
+  test('the row panel verbs are operations, and land in the chart (SRS-ABR-081..083)', async ({ page }) => {
+    await connectBridge(page);
+    await mcp.call('new_document', { title: 'Outline' });
+    const applied = await mcp.call('apply_batch', {
+      ops: [
+        { op: 'add_row', row: { id: 'ra', label: 'Alpha', groupId: null } },
+        { op: 'add_row', row: { id: 'rb', label: 'Bravo', groupId: null } },
+        { op: 'add_row', row: { id: 'rc', label: 'Charlie', groupId: null } },
+        { op: 'add_row', row: { id: 'r0', label: 'Zero', groupId: null }, index: 0 },
+        { op: 'indent_row', id: 'rb' },
+        { op: 'add_section', section: { id: 'sx', label: 'Wrapper' }, rowIds: ['rc'] },
+        { op: 'set_row_separator', separator: 'dashed', width: 2 },
+      ],
+    });
+    expect(applied.isError).toBe(false);
+    const row = (label: string) => page.locator('[data-pp-kind="row"]').filter({ hasText: label }).first();
+    await expect(row('Bravo')).toHaveAttribute('data-pp-depth', '1');
+    await expect(row('Charlie')).toHaveAttribute('data-pp-depth', '1');
+    await expect(row('Wrapper')).toHaveAttribute('data-pp-depth', '0');
+    const doc = (await mcp.call('get_document')).payload as { rows: Array<{ id: string }>; style: Record<string, unknown> };
+    expect(doc.rows.map((r) => r.id).filter((id) => ['r0', 'ra', 'rb', 'sx', 'rc'].includes(id))).toEqual(['r0', 'ra', 'rb', 'sx', 'rc']);
+    expect(doc.style.rowSeparator).toBe('dashed');
+
+    const out = await mcp.call('apply_batch', { ops: [{ op: 'outdent_row', id: 'rb' }] });
+    expect(out.isError).toBe(false);
+    await expect(row('Bravo')).toHaveAttribute('data-pp-depth', '0');
+  });
+
+  test('the panels and overlays a person sets, an agent can set (SRS-ABR-084)', async ({ page }) => {
+    await connectBridge(page);
+    const set = await mcp.call('set_view_options', { rowPanel: 'collapsed', sidePanel: 'collapsed', criticalPath: true });
+    expect(set.isError).toBe(false);
+    const options = set.payload.options as Record<string, unknown>;
+    expect(options).toMatchObject({ rowPanel: 'collapsed', sidePanel: 'collapsed', criticalPath: true });
+    await expect(page.locator('.cmdbar--collapsed')).toBeVisible();
+    await expect(page.locator('.rowbar--collapsed')).toBeVisible();
+    // A person unfolding it by hand is what the agent reads back.
+    await page.getByTestId('row-panel-fold').click();
+    expect(((await mcp.call('get_view')).payload.options as Record<string, unknown>).rowPanel).toBe('open');
+    await mcp.call('set_view_options', { sidePanel: 'open', criticalPath: false });
+    await expect(page.locator('.cmdbar--collapsed')).toHaveCount(0);
+
+    const bad = await mcp.call('set_view_options', { rowPanel: 'sideways' });
+    expect(bad.isError).toBe(true);
+  });
+
+  test('export hands back the file as text and downloads nothing (SRS-ABR-085, SRS-ABR-086)', async ({ page }) => {
+    await connectBridge(page);
+    const made = await mcp.call('new_document', { template: 'sprint', title: 'Sprint 9' });
+    expect(made.isError).toBe(false);
+    const yaml = await mcp.call('export_document', { format: 'yaml' });
+    expect(yaml.isError).toBe(false);
+    expect(String(yaml.payload.content)).toContain('Sprint 9');
+    const svg = await mcp.call('export_document', { format: 'svg' });
+    expect(String(svg.payload.content)).toMatch(/^<\?xml[\s\S]*<svg/);
+    const nope = await mcp.call('new_document', { template: 'no-such-template' });
+    expect(nope.isError).toBe(true);
+  });
+
   test('a new document releases the file the old one was bound to (SRS-ABR-028)', async ({ page }) => {
     await connectBridge(page);
     await mcp.call('apply_batch', { ops: plan(2, 1) });

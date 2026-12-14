@@ -51,13 +51,24 @@ import {
   FilePlus2,
   Settings as SettingsIcon,
   Bot,
+  FolderPlus,
+  IndentIncrease,
+  IndentDecrease,
+  ArrowUp,
+  ArrowDown,
+  PanelLeftOpen,
+  PanelLeftClose,
+  PanelRightOpen,
+  PanelRightClose,
 } from 'lucide-react';
+import { rowActions } from './rowActions';
+import { useLayoutStore } from '../stores/layoutStore';
 import type { LucideIcon } from 'lucide-react';
 
 interface Command {
   id: string;
   label: string;
-  group: 'Create' | 'Tools' | 'Scale' | 'View' | 'Theme' | 'Chart look' | 'Settings' | 'File' | 'Templates' | 'Edit' | 'Help';
+  group: 'Create' | 'Rows' | 'Tools' | 'Scale' | 'View' | 'Theme' | 'Chart look' | 'Settings' | 'File' | 'Templates' | 'Edit' | 'Help';
   icon?: LucideIcon;
   shortcut?: string;
   keywords?: string;
@@ -396,6 +407,27 @@ function useCommands(close: () => void): Command[] {
     run: run(() => useViewStore.getState().toggle('showBaseline')),
   });
 
+  // PANELS (SRS-LAY-071)
+  {
+    const layout = useLayoutStore.getState();
+    cmds.push({
+      id: 'panel-rows',
+      label: layout.rowPanelCollapsed ? 'Show the row panel' : 'Hide the row panel',
+      group: 'View',
+      icon: layout.rowPanelCollapsed ? PanelLeftOpen : PanelLeftClose,
+      keywords: 'collapse fold left sidebar names',
+      run: run(() => useLayoutStore.getState().toggle('rowPanel')),
+    });
+    cmds.push({
+      id: 'panel-side',
+      label: layout.sidePanelCollapsed ? 'Show the side panel' : 'Hide the side panel',
+      group: 'View',
+      icon: layout.sidePanelCollapsed ? PanelRightOpen : PanelRightClose,
+      keywords: 'collapse fold right sidebar tools',
+      run: run(() => useLayoutStore.getState().toggle('sidePanel')),
+    });
+  }
+
   // THEME
   cmds.push({ id: 'theme-dark', label: 'Theme: Dark', group: 'Theme', icon: Moon, run: run(() => setTheme('dark')) });
   cmds.push({ id: 'theme-light', label: 'Theme: Light', group: 'Theme', icon: Sun, run: run(() => setTheme('light')) });
@@ -463,6 +495,14 @@ function useCommands(close: () => void): Command[] {
       run: run(() => applyTemplate(t.id)),
     });
   }
+
+  // ROWS — the row panel toolbar's verbs (SRS-EDIT-092)
+  cmds.push({ id: 'row-add', label: 'Add row', group: 'Rows', icon: Rows3, keywords: 'new row below', run: run(rowActions.addRow) });
+  cmds.push({ id: 'row-add-section', label: 'Add section', group: 'Rows', icon: FolderPlus, keywords: 'group wrap', run: run(rowActions.addSection) });
+  cmds.push({ id: 'row-indent', label: 'Indent selected rows', group: 'Rows', icon: IndentIncrease, shortcut: shortcutFor('indent-row'), keywords: 'nest', run: run(rowActions.indent) });
+  cmds.push({ id: 'row-outdent', label: 'Outdent selected rows', group: 'Rows', icon: IndentDecrease, shortcut: shortcutFor('outdent-row'), keywords: 'unnest', run: run(rowActions.outdent) });
+  cmds.push({ id: 'row-up', label: 'Move selected rows up', group: 'Rows', icon: ArrowUp, run: run(rowActions.moveUp) });
+  cmds.push({ id: 'row-down', label: 'Move selected rows down', group: 'Rows', icon: ArrowDown, run: run(rowActions.moveDown) });
 
   // EDIT
   cmds.push({ id: 'edit-undo', label: 'Undo', group: 'Edit', icon: Undo2, shortcut: shortcutFor('undo'), run: run(() => docActions.undo()) });

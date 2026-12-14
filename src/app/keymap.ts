@@ -11,6 +11,7 @@ import { newId } from '../utils/ids';
 import { saveCurrent } from './documentActions';
 import { deleteSelection } from './documentActions';
 import { resolveInsertTarget } from './insertTarget';
+import { rowActions } from './rowActions';
 
 /**
  * Every keyboard binding the app has, declared once (SRS-EDIT-040/041).
@@ -391,6 +392,9 @@ export const KEYMAP: readonly Binding[] = [
     when: 'canvas',
     run: () => stepSelection(-1),
   },
+  // The row panel's outline verbs (SRS-EDIT-092), the chords outliners use.
+  { id: 'indent-row', chord: 'alt+shift+arrowright', label: 'Indent the selected rows', group: 'Editing', when: 'canvas', run: () => rowActions.indent() },
+  { id: 'outdent-row', chord: 'alt+shift+arrowleft', label: 'Outdent the selected rows', group: 'Editing', when: 'canvas', run: () => rowActions.outdent() },
   { id: 'nudge-left', chord: 'arrowleft', label: 'Nudge back a day', group: 'Editing', when: 'canvas', run: () => nudge(-1) },
   { id: 'nudge-right', chord: 'arrowright', label: 'Nudge on a day', group: 'Editing', when: 'canvas', run: () => nudge(1) },
   { id: 'nudge-left-week', chord: 'shift+arrowleft', label: 'Nudge back a week', group: 'Editing', when: 'canvas', run: () => nudge(-7) },

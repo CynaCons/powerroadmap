@@ -514,15 +514,25 @@ export function exportYaml(doc: GanttDocument): ExportResult {
   return { ok: true, name: 'plan.yaml' };
 }
 
-export function exportSvg(): ExportResult {
+/**
+ * The chart as a standalone SVG document, styles inlined, or null when there
+ * is no chart on screen. Shared by the Export menu and the agent bridge's
+ * `export_document` (SRS-ABR-085), so the two cannot produce different files.
+ */
+export function serializeChartSvg(): string | null {
   const svg = document.querySelector('.chart-area svg');
-  // `if (!svg) return;` was a hard silent no-op: the user clicked Export and
-  // nothing happened, with nothing said.
-  if (!svg) return { ok: false, error: 'there is no chart on screen to export' };
+  if (!svg) return null;
   const cloned = svg.cloneNode(true) as SVGSVGElement;
   inlineComputedStyles(svg as SVGSVGElement, cloned);
   const serialized = new XMLSerializer().serializeToString(cloned);
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n${serialized}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${serialized}`;
+}
+
+export function exportSvg(): ExportResult {
+  const xml = serializeChartSvg();
+  // `if (!svg) return;` was a hard silent no-op: the user clicked Export and
+  // nothing happened, with nothing said.
+  if (xml === null) return { ok: false, error: 'there is no chart on screen to export' };
   downloadFile('plan.svg', xml, 'image/svg+xml');
   return { ok: true, name: 'plan.svg' };
 }
