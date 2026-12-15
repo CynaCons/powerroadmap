@@ -1,13 +1,29 @@
-# PowerRoadmap
+<p align="center">
+  <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/roadmap.svg" width="72" height="72" alt="">
+</p>
 
-**Calendar-true Gantt charts you can actually present.**
+<h1 align="center">PowerRoadmap</h1>
 
-[Try it live](https://cynacons.github.io/powerroadmap/app/) ·
-[Download PowerRoadmap.html](https://github.com/CynaCons/powerroadmap/releases/latest/download/PowerRoadmap.html) ·
-[Let an agent build the chart](#let-an-agent-build-the-chart) ·
-[For agents: AGENTS.md](AGENTS.md)
+<p align="center">
+  <b>Calendar-true Gantt charts you can actually present.</b><br>
+  Task bars, milestones, dependencies and baselines in one HTML file, and an agent can build the chart for you.
+</p>
 
-![PowerRoadmap 2.41 on its sample plan, a body control module programme: grouped rows with nesting rails, task bars with percent-complete fills, milestones, brackets, dependency arrows, a TODAY line and a gate review marker, and the tools panel on the right](docs/media/web-app-2.41.png)
+<p align="center">
+  <a href="https://github.com/CynaCons/powerroadmap/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/CynaCons/powerroadmap?label=release&color=be3468"></a>
+  <a href="https://github.com/CynaCons/powerroadmap/actions/workflows/web-ci.yml"><img alt="CI" src="https://github.com/CynaCons/powerroadmap/actions/workflows/web-ci.yml/badge.svg"></a>
+  <a href="https://modelcontextprotocol.io"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-14181A"></a>
+  <a href="https://github.com/CynaCons/powerroadmap/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-14181A"></a>
+</p>
+
+<p align="center">
+  <a href="https://cynacons.github.io/powerroadmap/app/">Try it live</a> ·
+  <a href="https://github.com/CynaCons/powerroadmap/releases/latest/download/PowerRoadmap.html">Download PowerRoadmap.html</a> ·
+  <a href="#let-an-agent-build-the-chart">Let an agent build the chart</a> ·
+  <a href="AGENTS.md">For agents: AGENTS.md</a>
+</p>
+
+![PowerRoadmap 2.41 on its sample plan: grouped rows with nesting rails, task bars with percent-complete fills, milestones, brackets, dependency arrows, a TODAY line and a gate review marker, and the tools panel on the right](docs/media/web-app-2.41.png)
 
 <sub>Captured from PowerRoadmap 2.41.0, as it opens.</sub>
 
@@ -86,25 +102,25 @@ tasks, milestones and dependencies, restyle, rescale, all as ordinary undoable e
 Several agents can connect; writes take a short lease and reads never block. What an agent
 needs to know: [AGENTS.md](AGENTS.md#part-1-using-powerroadmap).
 
-## The Power tools
+## Part of the Power tools
 
-PowerRoadmap is one of a small family of local-first tools for working with agents. Each works
-on its own; together they cover plan, work and talk.
+PowerRoadmap is one of seven local-first tools for working with coding agents. Each works on its
+own; together they cover plan, work, talk and agreement.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/power-tools-dark.svg">
-  <img alt="PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard; ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart." src="docs/media/power-tools-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/power-tools-dark.svg">
+  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document." src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/power-tools-light.svg" width="100%">
 </picture>
 
-- [PowerPlan](https://github.com/CynaCons/powerplan) keeps `PLAN.md` as the plan of record;
-  PowerRoadmap is where you present the schedule.
-- [PowerScroll](https://github.com/CynaCons/PowerScroll) is the visual notebook; its Gantt
-  blocks come from this renderer.
-- [PowerSpawn](https://github.com/CynaCons/PowerSpawn) starts coding agents and tracks them on
-  an Agent Board ([PowerBoard](https://github.com/CynaCons/PowerBoard) standalone);
-  [PowerChannel](https://github.com/CynaCons/PowerChannel) lets them talk.
-- [PowerConsensus](https://github.com/CynaCons/PowerConsensus) has agents from different vendors
-  agree on one document, measured and recorded (in design).
+| | Tool | What it is | With PowerRoadmap | |
+|---|---|---|---|---|
+| <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/plan.svg" width="24" height="24" alt=""> | [PowerPlan](https://github.com/CynaCons/powerplan) | Your `PLAN.md` as an editor for you and an MCP API for your agents | Keeps `PLAN.md` as the plan of record; PowerRoadmap is where you present the schedule. | [Site](https://cynacons.github.io/powerplan/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/board.svg" width="24" height="24" alt=""> | [PowerBoard](https://github.com/CynaCons/PowerBoard) | A task board for people and agents, in one editable HTML file | — | [Site](https://cynacons.github.io/PowerBoard/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/spawn.svg" width="24" height="24" alt=""> | [PowerSpawn](https://github.com/CynaCons/PowerSpawn) | Starts Claude, Codex, Gemini and other coding agents, and keeps a paper trail | — | [Site](https://powerspawn.com/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/channel.svg" width="24" height="24" alt=""> | [PowerChannel](https://github.com/CynaCons/PowerChannel) | Named channels where the agents you have open talk to each other | — | [Site](https://cynacons.github.io/PowerChannel/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/scroll.svg" width="24" height="24" alt=""> | [PowerScroll](https://github.com/CynaCons/PowerScroll) | A visual notebook in one HTML file, with an Agent Board and plan pages | The visual notebook; its Gantt blocks come from this renderer. | [Site](https://cynacons.github.io/PowerScroll/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/roadmap.svg" width="24" height="24" alt=""> | **PowerRoadmap** | Calendar-true Gantt charts you can present, in one HTML file | *This repository.* | [Site](https://cynacons.github.io/powerroadmap/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerroadmap/main/site/family/marks/consensus.svg" width="24" height="24" alt=""> | [PowerConsensus](https://github.com/CynaCons/PowerConsensus) | Agents from different vendors agree on one document, measured and recorded | — | [Site](https://cynacons.github.io/PowerConsensus/) |
 
 ## Keyboard shortcuts
 
