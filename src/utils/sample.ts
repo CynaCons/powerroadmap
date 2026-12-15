@@ -5,8 +5,8 @@ import { initialTheme } from './theme';
 /**
  * The default document — the first and often the only thing anyone sees.
  *
- * It is a real programme, not a toy: an ASIL-B body control module on AUTOSAR
- * Classic, with the workstreams such a project actually carries. The owner
+ * It is a real programme, not a toy: the 2.0 launch of Pulse, a hosted uptime
+ * monitor, with the workstreams such a project actually carries. The owner
  * asked for this (2026-10-23) because a four-row sample hides every problem
  * that only shows up at density — label collisions, lane packing, whether the
  * row gutter reads as a hierarchy or as a list.
@@ -63,69 +63,69 @@ const GROUPS: Group[] = [
     packages: [
       { id: 'stkreq', label: 'Stakeholder requirements', start: 0, end: 80, percentComplete: 100 },
       { id: 'sysarch', label: 'System architecture', start: 55, end: 165, percentComplete: 100 },
-      { id: 'ecuex', label: 'ECU extract', start: 110, end: 165, percentComplete: 100 },
-      { id: 'swarch', label: 'SW architecture, SWC design', start: 140, end: 250, percentComplete: 90 },
+      { id: 'apispec', label: 'API contract', start: 110, end: 165, percentComplete: 100 },
+      { id: 'svcdesign', label: 'Service design, data model', start: 140, end: 250, percentComplete: 90 },
     ],
   },
   {
     id: 'plat',
-    label: 'Platform — BSW and MCAL',
+    label: 'Platform — API and data',
     color: STREAM.teal,
     packages: [
-      { id: 'mcal', label: 'MCAL integration', start: 165, end: 250, percentComplete: 85 },
-      { id: 'ecuc', label: 'BSW configuration, EcuC', start: 195, end: 335, percentComplete: 70 },
-      { id: 'com', label: 'COM stack, CAN-FD', start: 220, end: 330, percentComplete: 65 },
-      { id: 'diag', label: 'Diagnostics, Dcm and Dem', start: 250, end: 390, percentComplete: 40 },
-      { id: 'nvm', label: 'NvM and memory stack', start: 280, end: 360, percentComplete: 30 },
-      { id: 'os', label: 'OS configuration', start: 220, end: 275, percentComplete: 80 },
-      { id: 'rte', label: 'RTE generation', start: 305, end: 390, percentComplete: 20 },
+      { id: 'dbmig', label: 'Database migration', start: 165, end: 250, percentComplete: 85 },
+      { id: 'ingest', label: 'Ingest pipeline, queues', start: 195, end: 335, percentComplete: 70 },
+      { id: 'notify', label: 'Notifications, webhooks', start: 220, end: 330, percentComplete: 65 },
+      { id: 'metrics', label: 'Metrics and dashboards', start: 250, end: 390, percentComplete: 40 },
+      { id: 'storage', label: 'Storage and retention', start: 280, end: 360, percentComplete: 30 },
+      { id: 'infra', label: 'Infra as code', start: 220, end: 275, percentComplete: 80 },
+      { id: 'apigw', label: 'API gateway', start: 305, end: 390, percentComplete: 20 },
     ],
   },
   {
-    id: 'asw',
-    label: 'Application software',
+    id: 'feat',
+    label: 'Product features',
     color: STREAM.moss,
     packages: [
-      { id: 'sens', label: 'Sensor acquisition SWC', start: 250, end: 360, percentComplete: 55 },
-      { id: 'ctrl', label: 'Control strategy SWC', start: 280, end: 445, percentComplete: 35 },
-      { id: 'act', label: 'Actuator SWC', start: 305, end: 415, percentComplete: 25 },
-      { id: 'mode', label: 'Mode management', start: 335, end: 415, percentComplete: 10 },
+      { id: 'checks', label: 'Uptime check engine', start: 250, end: 360, percentComplete: 55 },
+      { id: 'alerts', label: 'Alerting rules engine', start: 280, end: 445, percentComplete: 35 },
+      { id: 'statuspg', label: 'Status pages', start: 305, end: 415, percentComplete: 25 },
+      { id: 'teams', label: 'Team management', start: 335, end: 415, percentComplete: 10 },
     ],
   },
   {
-    id: 'fusa',
-    label: 'Functional safety, ISO 26262',
+    id: 'sre',
+    label: 'Reliability engineering',
     color: STREAM.rust,
     packages: [
-      { id: 'hara', label: 'HARA and safety goals', start: 0, end: 80, percentComplete: 100 },
-      { id: 'tsc', label: 'Technical safety concept', start: 80, end: 195, percentComplete: 100 },
-      { id: 'asilreq', label: 'ASIL-B software requirements', start: 140, end: 250, percentComplete: 85 },
-      { id: 'safemech', label: 'Safety mechanisms, E2E and watchdog', start: 250, end: 390, percentComplete: 45 },
-      { id: 'ffi', label: 'Freedom from interference', start: 305, end: 415, percentComplete: 20 },
-      { id: 'safecase', label: 'Safety case and confirmation review', start: 390, end: 500, percentComplete: 0 },
+      { id: 'slo', label: 'SLOs and error budgets', start: 0, end: 80, percentComplete: 100 },
+      { id: 'resil', label: 'Resilience design', start: 80, end: 195, percentComplete: 100 },
+      { id: 'oncall', label: 'On-call and runbooks', start: 140, end: 250, percentComplete: 85 },
+      { id: 'failover', label: 'Failover, retries and circuit breakers', start: 250, end: 390, percentComplete: 45 },
+      { id: 'chaos', label: 'Chaos experiments', start: 305, end: 415, percentComplete: 20 },
+      { id: 'readiness', label: 'Production readiness review', start: 390, end: 500, percentComplete: 0 },
     ],
   },
   {
     id: 'sec',
-    label: 'Cybersecurity, ISO 21434',
+    label: 'Security and privacy',
     color: STREAM.plum,
     packages: [
-      { id: 'tara', label: 'TARA', start: 25, end: 110, percentComplete: 100 },
-      { id: 'secboot', label: 'Secure boot and key provisioning', start: 220, end: 330, percentComplete: 50 },
-      { id: 'crypto', label: 'Crypto stack, Csm and CryIf', start: 250, end: 360, percentComplete: 40 },
-      { id: 'secoc', label: 'SecOC configuration', start: 280, end: 360, percentComplete: 30 },
+      { id: 'threat', label: 'Threat model', start: 25, end: 110, percentComplete: 100 },
+      { id: 'sso', label: 'SSO and key management', start: 220, end: 330, percentComplete: 50 },
+      { id: 'crypto', label: 'Encryption, KMS', start: 250, end: 360, percentComplete: 40 },
+      { id: 'audit', label: 'Audit logging', start: 280, end: 360, percentComplete: 30 },
       { id: 'pentest', label: 'Penetration test', start: 415, end: 500, percentComplete: 0 },
     ],
   },
   {
-    id: 'vv',
-    label: 'Verification and validation',
+    id: 'qa',
+    label: 'Testing and quality',
     color: STREAM.amber,
     packages: [
-      { id: 'unit', label: 'Unit test, MC/DC coverage', start: 280, end: 445, percentComplete: 35 },
-      { id: 'swcint', label: 'SWC integration test', start: 335, end: 445, percentComplete: 15 },
-      { id: 'timing', label: 'Timing and resource analysis', start: 335, end: 415, percentComplete: 10 },
-      { id: 'hil', label: 'HIL campaign', start: 360, end: 500, percentComplete: 5 },
+      { id: 'unit', label: 'Unit tests, coverage', start: 280, end: 445, percentComplete: 35 },
+      { id: 'e2e', label: 'End-to-end tests', start: 335, end: 445, percentComplete: 15 },
+      { id: 'perf', label: 'Load and performance tests', start: 335, end: 415, percentComplete: 10 },
+      { id: 'beta', label: 'Beta program', start: 360, end: 500, percentComplete: 5 },
       { id: 'fault', label: 'Fault injection', start: 415, end: 500, percentComplete: 0 },
     ],
   },
@@ -137,8 +137,8 @@ const GROUPS: Group[] = [
       // Two builds, one band: they are consecutive and they are the same
       // piece of work seen twice, which is exactly when a row carries more
       // than one bar.
-      { id: 'bsample', label: 'B-sample build', start: 335, end: 390, percentComplete: 10, row: { id: 'builds', label: 'Sample builds' } },
-      { id: 'csample', label: 'C-sample build', start: 415, end: 470, percentComplete: 0, row: { id: 'builds', label: 'Sample builds' } },
+      { id: 'betabuild', label: 'Beta build', start: 335, end: 390, percentComplete: 10, row: { id: 'builds', label: 'Release builds' } },
+      { id: 'rc', label: 'Release candidate', start: 415, end: 470, percentComplete: 0, row: { id: 'builds', label: 'Release builds' } },
     ],
   },
 ];
@@ -172,27 +172,27 @@ export function sampleDocument(): GanttDocument {
   }
 
   const milestones: Milestone[] = [
-    { id: 'ms-swfreeze', rowId: 'row-swarch', label: 'SW architecture frozen', date: d(250) },
-    { id: 'ms-bsw', rowId: 'row-rte', label: 'BSW integrated', date: d(390) },
-    { id: 'ms-tara', rowId: 'row-tara', label: 'TARA approved', date: d(110) },
-    { id: 'ms-safecase', rowId: 'row-safecase', label: 'Safety case released', date: d(500) },
-    { id: 'ms-bsample', rowId: 'row-builds', label: 'B-sample', date: d(390) },
-    { id: 'ms-csample', rowId: 'row-builds', label: 'C-sample', date: d(470) },
-    { id: 'ms-sop', rowId: 'row-rel', label: 'Start of production', date: d(530) },
+    { id: 'ms-designfreeze', rowId: 'row-svcdesign', label: 'Service design frozen', date: d(250) },
+    { id: 'ms-platform', rowId: 'row-apigw', label: 'Platform integrated', date: d(390) },
+    { id: 'ms-threat', rowId: 'row-threat', label: 'Threat model approved', date: d(110) },
+    { id: 'ms-readiness', rowId: 'row-readiness', label: 'Readiness signed off', date: d(500) },
+    { id: 'ms-betabuild', rowId: 'row-builds', label: 'Beta', date: d(390) },
+    { id: 'ms-rc', rowId: 'row-builds', label: 'RC', date: d(470) },
+    { id: 'ms-ga', rowId: 'row-rel', label: 'General availability', date: d(530) },
   ];
 
   const dependencies: Dependency[] = [
-    { id: 'dep-arch-sw', from: 'task-sysarch', to: 'task-swarch', type: 'finish-to-start' },
-    { id: 'dep-sw-mcal', from: 'task-swarch', to: 'task-rte', type: 'finish-to-start' },
-    { id: 'dep-rte-swcint', from: 'task-rte', to: 'task-swcint', type: 'finish-to-start' },
-    { id: 'dep-safemech-case', from: 'task-safemech', to: 'task-safecase', type: 'finish-to-start' },
-    { id: 'dep-secoc-pen', from: 'task-secoc', to: 'task-pentest', type: 'finish-to-start' },
-    { id: 'dep-hil-csample', from: 'task-hil', to: 'task-csample', type: 'finish-to-start' },
+    { id: 'dep-arch-design', from: 'task-sysarch', to: 'task-svcdesign', type: 'finish-to-start' },
+    { id: 'dep-design-gw', from: 'task-svcdesign', to: 'task-apigw', type: 'finish-to-start' },
+    { id: 'dep-apigw-swcint', from: 'task-apigw', to: 'task-e2e', type: 'finish-to-start' },
+    { id: 'dep-failover-case', from: 'task-failover', to: 'task-readiness', type: 'finish-to-start' },
+    { id: 'dep-audit-pen', from: 'task-audit', to: 'task-pentest', type: 'finish-to-start' },
+    { id: 'dep-beta-csample', from: 'task-beta', to: 'task-rc', type: 'finish-to-start' },
   ];
 
   return {
     schemaVersion: 1,
-    title: 'Body control module — ASIL-B platform',
+    title: 'Pulse 2.0 — platform launch',
     calendar: {
       scale: 'month',
       fiscalYearStart: 1,

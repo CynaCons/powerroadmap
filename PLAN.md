@@ -818,7 +818,7 @@ This is the first slice run under the v2.15 working model, so it follows DECISIO
 - [x] Publish a design demo of bar and shell directions for the owner to pick [agent: claude]
 - [x] Build out the bar and shell direction the owner chooses [agent: claude]
 - [x] Owner report 2026-10-23: likes bar B, but the colours and the left gutter are not good [agent: owner]
-- [x] Test the design at real density with an AUTOSAR ECU plan [agent: claude]
+- [x] Test the design at real density with a dense 33-package sample plan [agent: claude]
 - [x] Give the row gutter a group hierarchy instead of flat rows [agent: claude]
 - [x] Put two colour strategies to the owner and build the chosen one [agent: claude]
 - [x] Audit the bridge operation set against the owner's list [agent: claude]
@@ -1297,6 +1297,13 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] Settings lists active agents and counts idle bridge sessions [agent: claude]
 - [x] Unit tests for orphan exit, activity stamps and the list [agent: claude]
 - [x] Release v2.44.1 and verify the published bytes [agent: claude]
+
+### v2.44.2 — A neutral sample plan (IN PROGRESS)
+**Goal:** The app, README and site open on a generic software launch instead of the automotive sample (owner, 2026-12-15: picked "swap it for a neutral plan"; his rule keeps work-domain terms out of public pages).
+- [x] Sample becomes the Pulse 2.0 launch: same shape (7 streams, 33 packages, 7 milestones, shared row), new names and ids [agent: claude]
+- [x] Tests, docs, mockup and site caption follow the new names; old unreferenced showcase captures removed [agent: claude]
+- [x] New README hero (light and dark) and site screenshot from the running app [agent: claude]
+- [ ] Release v2.44.2 and verify the published bytes [agent: claude]
 
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition

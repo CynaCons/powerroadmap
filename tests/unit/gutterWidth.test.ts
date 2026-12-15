@@ -125,7 +125,7 @@ describe('a name is cut to the panel it has to fit (SRS-LAY-053)', () => {
   });
 
   it('never returns something wider than it was given, at any width', () => {
-    const name = 'Safety mechanisms, E2E and watchdog';
+    const name = 'Failover, retries and circuit breakers';
     for (let available = 0; available <= 400; available += 7) {
       const cut = truncateToGutter(name, available, 11, false, measure);
       expect(measure(cut), `"${cut}" at ${available}px`).toBeLessThanOrEqual(available);
@@ -141,14 +141,14 @@ describe('a name is cut to the panel it has to fit (SRS-LAY-053)', () => {
   it('does not cut a name in a panel sized to hold it (SRS-LAY-050)', () => {
     // The invariant the two functions share: the auto width includes the same
     // RIGHT_PAD this one keeps clear, so auto-sizing and truncation agree.
-    for (const label of ['Spec', 'Qualification campaign', 'Safety mechanisms, E2E and watchdog']) {
+    for (const label of ['Spec', 'Qualification campaign', 'Failover, retries and circuit breakers']) {
       const width = gutterWidthFor([row('r1', label)], measure);
       expect(truncateToGutter(label, width - X_TOP - RIGHT_PAD, 11, false, measure)).toBe(label);
     }
   });
 
   it('holds for a group name too, at its own deeper indent', () => {
-    const label = 'Platform — BSW and MCAL';
+    const label = 'Platform — API and data';
     const width = gutterWidthFor([row('g1', label), row('r1', 'child', 'g1')], measure);
     expect(truncateToGutter(label, width - X_GROUP - RIGHT_PAD, 12, true, measure)).toBe(label);
   });

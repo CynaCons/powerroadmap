@@ -10,7 +10,7 @@ import type { GanttDocument } from '../../src/types/document';
  * tasks and its milestones — but not the dependencies those tasks were part
  * of. The `delete_row` op the bridge uses has done it correctly all along.
  * So deleting a row from the context menu left records pointing at tasks that
- * no longer existed (measured: tasks 33 → 32 with `dep-arch-sw` surviving, its
+ * no longer existed (measured: tasks 33 → 32 with `dep-arch-design` surviving, its
  * `from` task gone), while the same deletion through the bridge did not.
  *
  * The test is written as the general property rather than as the one symptom:

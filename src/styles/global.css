@@ -80,9 +80,9 @@
      stream tag and nothing else: alerts belong to --color-today, which is the
      only reason reserving it works. */
   --stream-1: #1F4E79; /* prussian - requirements and architecture */
-  --stream-2: #17736B; /* teal     - platform, BSW and MCAL        */
+  --stream-2: #17736B; /* teal     - platform, API and data        */
   --stream-3: #4F7A2A; /* moss     - application software          */
-  --stream-4: #A8452B; /* rust     - functional safety             */
+  --stream-4: #A8452B; /* rust     - reliability             */
   --stream-5: #6B3F7A; /* plum     - cybersecurity                 */
   --stream-6: #C07A14; /* amber    - verification and validation   */
   --stream-7: #6E8299; /* steel    - release                       */

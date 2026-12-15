@@ -9,7 +9,7 @@ import { startDocument } from './documentActions';
 /**
  * Starting a roadmap of your own (SRS-EDIT-017).
  *
- * The app opened on a worked AUTOSAR programme and there was no way back to a
+ * The app opened on a worked sample programme and there was no way back to a
  * blank one except a template hidden in the command palette, so a new user's
  * first job was deleting someone else's plan row by row (owner 2026-10-27).
  *

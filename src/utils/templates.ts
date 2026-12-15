@@ -243,7 +243,7 @@ export const NEW_ROADMAP_CHOICES: NewRoadmapChoice[] = [
   {
     id: 'sample',
     name: 'Worked example',
-    description: 'The AUTOSAR ECU programme the app opens on — 7 streams, 33 packages, 7 milestones.',
+    description: 'The Pulse 2.0 launch plan the app opens on — 7 streams, 33 packages, 7 milestones.',
     build: sampleDocument,
   },
   ...TEMPLATES.filter((t) => t.id !== 'blank').map((t) => ({
