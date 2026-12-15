@@ -67,7 +67,6 @@ Start fast with built-in starters: **Product Launch**, **Two-Week Sprint**, **Hi
 ### Pro features
 - **Critical Path Method** — toggle on to highlight tasks with zero float in red
 - **Baselines** — capture a snapshot of your schedule, then visualize drift as you replan
-- **Minimap** — compact overview rail at the bottom of the chart; click to pan
 
 ### Calendar
 - Day / Week / Month / Quarter / Year scales (switch with the bottom toolbar or <kbd>⇧D</kbd>/<kbd>⇧W</kbd>/<kbd>⇧M</kbd>/<kbd>⇧Q</kbd>/<kbd>⇧Y</kbd>)
@@ -136,6 +135,9 @@ own; together they cover plan, work, talk and agreement.
 | <kbd>N</kbd> / <kbd>M</kbd> / <kbd>B</kbd> | Quick-add task / milestone / bracket |
 | <kbd>F2</kbd> / dbl-click | Rename selected task |
 | <kbd>←</kbd>/<kbd>→</kbd> | Nudge by 1 day (<kbd>Shift</kbd> = 7 days) |
+| <kbd>↑</kbd>/<kbd>↓</kbd> | Select the previous / next thing in the chart |
+| <kbd>Enter</kbd> | Open details for the selection |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd>/<kbd>←</kbd> | Indent / outdent the selected rows |
 | <kbd>Del</kbd> | Delete selection |
 | <kbd>+</kbd> / <kbd>−</kbd> | Zoom in / out |
 | <kbd>Home</kbd> | Fit to data |
@@ -143,8 +145,9 @@ own; together they cover plan, work, talk and agreement.
 | <kbd>Esc</kbd> | Clear selection / revert to Select tool |
 | <kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd> | Undo / Redo |
 | <kbd>⌘S</kbd> | Save (embeds chart in HTML) |
-| Wheel | Zoom at cursor |
-| <kbd>Shift</kbd>+wheel | Pan horizontally |
+| Wheel | Scroll the rows |
+| <kbd>Shift</kbd>+wheel | Pan through time |
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+wheel | Zoom at the cursor |
 
 ## How it works
 
@@ -159,8 +162,7 @@ product ([DECISIONS.md](DECISIONS.md) D1).
 <details>
 <summary>Gallery of the on-slide editor</summary>
 
-
-A native C++ COM add-in (think-cell style) that emits the chart as **real, editable PowerPoint shapes** — not an image — and turns the slide itself into the editor: an input-capturing overlay with its own selection model, drag gestures, scoped keyboard shortcuts, context menus, and a docked contextual **app bar**.
+The slide itself is the editor: an input-capturing overlay with its own selection model, drag gestures, scoped keyboard shortcuts, context menus, and a docked contextual **app bar**.
 
 **Hero card — task selected with full app bar:**
 
@@ -224,7 +226,7 @@ Every gesture and command is one undo entry, every command also lives in the rig
 ## Plans and requirements
 
 [PLAN.md](PLAN.md) is the roadmap, [PRD.md](PRD.md) the product description, and
-`spec/` and `docs/SRS_*.md` the requirements with their tests.
+`spec/` the requirements with their tests.
 
 ## Development
 
