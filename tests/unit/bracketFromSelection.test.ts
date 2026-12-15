@@ -24,14 +24,14 @@ function doc(): GanttDocument {
     calendar: { scale: 'week', fiscalYearStart: 1, workingDays: [1, 2, 3, 4, 5], holidays: [] },
     rows: [
       { id: 'sec', label: 'Phase 1', groupId: null },
-      { id: 'r1', label: 'BSW', groupId: 'sec' },
-      { id: 'r2', label: 'MCAL', groupId: 'sec' },
+      { id: 'r1', label: 'Backend', groupId: 'sec' },
+      { id: 'r2', label: 'Database', groupId: 'sec' },
       { id: 'r3', label: 'Validation', groupId: null },
     ],
     tasks: [
       { id: 't1', rowId: 'r1', label: 'Port', start: '2026-06-01', end: '2026-06-12', percentComplete: 0 },
       { id: 't2', rowId: 'r2', label: 'Config', start: '2026-06-08', end: '2026-06-20', percentComplete: 0 },
-      { id: 't3', rowId: 'r3', label: 'HIL', start: '2026-07-01', end: '2026-07-10', percentComplete: 0 },
+      { id: 't3', rowId: 'r3', label: 'Beta', start: '2026-07-01', end: '2026-07-10', percentComplete: 0 },
     ],
     milestones: [{ id: 'm1', rowId: 'r3', label: 'Gate', date: '2026-07-15' }],
     brackets: [],

@@ -28,31 +28,31 @@ test.describe('several rows at once (SRS-EDIT-080, SRS-EDIT-081)', () => {
 
   test('ctrl-click adds a row to the selection and takes it away again', async ({ page }) => {
     await ready(page);
-    await rowByLabel(page, 'MCAL integration').click();
+    await rowByLabel(page, 'Database migration').click();
     const one = await page.locator('[data-pp-kind="row"].is-selected, [data-pp-kind="row"][data-pp-selected]').count();
 
-    await rowByLabel(page, 'COM stack, CAN-FD').click({ modifiers: ['Control'] });
+    await rowByLabel(page, 'Notifications, webhooks').click({ modifiers: ['Control'] });
     await expect(page.locator('[data-pp-section="selection"] .cmdbar__selname')).toContainText('2 rows');
 
     // And off again: the same click on the same row removes it.
-    await rowByLabel(page, 'COM stack, CAN-FD').click({ modifiers: ['Control'] });
+    await rowByLabel(page, 'Notifications, webhooks').click({ modifiers: ['Control'] });
     await expect(page.locator('[data-pp-section="selection"] .cmdbar__selname')).toHaveCount(0);
     expect(one).toBeGreaterThanOrEqual(0);
   });
 
   test('shift-click takes the run between the two rows', async ({ page }) => {
     await ready(page);
-    await rowByLabel(page, 'MCAL integration').click();
-    await rowByLabel(page, 'Diagnostics, Dcm and Dem').click({ modifiers: ['Shift'] });
-    // MCAL integration, BSW configuration, COM stack, Diagnostics.
+    await rowByLabel(page, 'Database migration').click();
+    await rowByLabel(page, 'Metrics and dashboards').click({ modifiers: ['Shift'] });
+    // Database migration, Ingest pipeline, Notifications, Metrics.
     await expect(page.locator('[data-pp-section="selection"] .cmdbar__selname')).toContainText('4 rows');
   });
 
   test('delete takes every selected row, in one undo step', async ({ page }) => {
     await ready(page);
     const before = await rowCount(page);
-    await rowByLabel(page, 'MCAL integration').click();
-    await rowByLabel(page, 'COM stack, CAN-FD').click({ modifiers: ['Shift'] });
+    await rowByLabel(page, 'Database migration').click();
+    await rowByLabel(page, 'Notifications, webhooks').click({ modifiers: ['Shift'] });
     await expect(page.locator('[data-pp-section="selection"] .cmdbar__selname')).toContainText('3 rows');
 
     await page.locator('[data-pp-section="selection"]').getByLabel('Delete rows').click();
@@ -79,9 +79,9 @@ test.describe('a new row joins its section (SRS-EDIT-082)', () => {
 
   test('Insert > Row lands inside the section the planner is in', async ({ page }) => {
     await ready(page);
-    // "MCAL integration" sits inside "Platform — BSW and MCAL"; a row added
+    // "Database migration" sits inside "Platform — API and data"; a row added
     // while it is selected used to land outside every section, at the end.
-    const anchor = rowByLabel(page, 'MCAL integration');
+    const anchor = rowByLabel(page, 'Database migration');
     await anchor.click();
     const anchorLeft = (await anchor.locator('text').first().boundingBox())!.x;
     const anchorTop = (await anchor.boundingBox())!.y;

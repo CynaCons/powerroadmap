@@ -25,7 +25,7 @@ test.describe('row operations are reachable by hand', () => {
     const before = await page.locator('[data-pp-kind="row"]').evaluateAll((els) =>
       els.map((e) => (e as HTMLElement).dataset.ppId),
     );
-    const menu = await openRowMenu(page, 'MCAL integration');
+    const menu = await openRowMenu(page, 'Database migration');
     await expect(menu).toContainText('Move down');
     await menu.getByText('Move down', { exact: true }).click();
 
@@ -38,7 +38,7 @@ test.describe('row operations are reachable by hand', () => {
 
   test('a row can be moved into another section', async ({ page }) => {
     await page.goto('/');
-    const menu = await openRowMenu(page, 'MCAL integration');
+    const menu = await openRowMenu(page, 'Database migration');
     // One entry now, with the sections behind it (SRS-EDIT-090). The menu used
     // to carry one `Move into "X"` per section, so its height grew with the
     // plan.

@@ -34,7 +34,7 @@ test.describe('selection editing: quick actions in the bar, fields in the dialog
   test('a row is renamed by double-clicking its name in the row list', async ({ page }) => {
     // Address the ROW, not the glyphs: renaming triggers from anywhere on the
     // row, and on a narrow gutter the row's own background is the hit target.
-    await page.locator('[data-pp-kind="row"][data-pp-id="row-mcal"]').dblclick();
+    await page.locator('[data-pp-kind="row"][data-pp-id="row-dbmig"]').dblclick();
     const editor = page.locator('.chart-area input, .chart-area textarea').first();
     await expect(editor).toBeVisible();
   });
@@ -94,13 +94,13 @@ test.describe('selection editing: quick actions in the bar, fields in the dialog
     let prompted = false;
     page.on('dialog', (d) => { prompted = true; void d.dismiss(); });
 
-    await page.locator('[data-pp-kind="row"][data-pp-id="row-mcal"]').click({ button: 'right' });
+    await page.locator('[data-pp-kind="row"][data-pp-id="row-dbmig"]').click({ button: 'right' });
     await page.locator('[role="menu"]').getByText('Rename row…', { exact: true }).click();
 
     const pop = page.locator('[role="dialog"]');
     await expect(pop).toBeVisible();
-    await pop.locator('input').first().fill('MCAL, renamed');
-    await expect(page.locator('[data-pp-kind="row"][data-pp-id="row-mcal"]')).toContainText('MCAL, renamed');
+    await pop.locator('input').first().fill('Database, renamed');
+    await expect(page.locator('[data-pp-kind="row"][data-pp-id="row-dbmig"]')).toContainText('Database, renamed');
     expect(prompted).toBe(false);
   });
 

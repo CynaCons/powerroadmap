@@ -24,18 +24,18 @@ test.describe('nested sections', () => {
   test('wrapping a row inside a section makes a sub-section', async ({ page }) => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
-    await expect(gutterRow(page, 'MCAL integration')).toHaveAttribute('data-pp-depth', '1');
+    await expect(gutterRow(page, 'Database migration')).toHaveAttribute('data-pp-depth', '1');
 
-    const menu = await openRowMenu(page, 'MCAL integration');
+    const menu = await openRowMenu(page, 'Database migration');
     await menu.getByRole('menuitem', { name: 'Wrap in a new section' }).click();
 
     // The new section sits inside Platform, and the row one level further in.
     await expect(gutterRow(page, 'New section')).toHaveAttribute('data-pp-depth', '1');
-    await expect(gutterRow(page, 'MCAL integration')).toHaveAttribute('data-pp-depth', '2');
+    await expect(gutterRow(page, 'Database migration')).toHaveAttribute('data-pp-depth', '2');
 
     // The deeper name starts further right than its section's name.
     const sectionX = await gutterRow(page, 'New section').locator('text').first().getAttribute('x');
-    const rowX = await gutterRow(page, 'MCAL integration').locator('text').first().getAttribute('x');
+    const rowX = await gutterRow(page, 'Database migration').locator('text').first().getAttribute('x');
     expect(Number(sectionX)).toBeGreaterThan(38);
     expect(Number(rowX)).toBeGreaterThan(30);
   });
@@ -43,22 +43,22 @@ test.describe('nested sections', () => {
   test('collapsing the outer section hides every level beneath it', async ({ page }) => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
-    const menu = await openRowMenu(page, 'MCAL integration');
+    const menu = await openRowMenu(page, 'Database migration');
     await menu.getByRole('menuitem', { name: 'Wrap in a new section' }).click();
     await expect(gutterRow(page, 'New section')).toBeVisible();
 
     await gutterRow(page, 'Platform').locator('[data-pp-chevron]').click();
     await expect(page.locator('[data-pp-kind="row"]').filter({ hasText: 'New section' })).toHaveCount(0);
-    await expect(page.locator('[data-pp-kind="row"]').filter({ hasText: 'MCAL integration' })).toHaveCount(0);
+    await expect(page.locator('[data-pp-kind="row"]').filter({ hasText: 'Database migration' })).toHaveCount(0);
 
     await gutterRow(page, 'Platform').locator('[data-pp-chevron]').click();
-    await expect(gutterRow(page, 'MCAL integration')).toHaveAttribute('data-pp-depth', '2');
+    await expect(gutterRow(page, 'Database migration')).toHaveAttribute('data-pp-depth', '2');
   });
 
   test('a section can be moved into another section', async ({ page }) => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
-    let menu = await openRowMenu(page, 'MCAL integration');
+    let menu = await openRowMenu(page, 'Database migration');
     await menu.getByRole('menuitem', { name: 'Wrap in a new section' }).click();
 
     // A section is offered the other sections, never itself.
@@ -71,19 +71,19 @@ test.describe('nested sections', () => {
     await expect(sub).toContainText('Release');
     await sub.getByRole('menuitem', { name: /Release/ }).click();
     await expect(gutterRow(page, 'New section')).toHaveAttribute('data-pp-depth', '1');
-    await expect(gutterRow(page, 'MCAL integration')).toHaveAttribute('data-pp-depth', '2');
+    await expect(gutterRow(page, 'Database migration')).toHaveAttribute('data-pp-depth', '2');
   });
 
   test('deleting a sub-section takes its rows and leaves its parent', async ({ page }) => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
-    let menu = await openRowMenu(page, 'MCAL integration');
+    let menu = await openRowMenu(page, 'Database migration');
     await menu.getByRole('menuitem', { name: 'Wrap in a new section' }).click();
 
     menu = await openRowMenu(page, 'New section');
     await menu.getByRole('menuitem', { name: 'Delete section and its rows' }).click();
     await expect(gutterRow(page, 'Platform')).toBeVisible();
-    await expect(page.locator('[data-pp-kind="row"]').filter({ hasText: 'MCAL integration' })).toHaveCount(0);
+    await expect(page.locator('[data-pp-kind="row"]').filter({ hasText: 'Database migration' })).toHaveCount(0);
     await expect(page.locator('[data-pp-kind="row"]').filter({ hasText: 'New section' })).toHaveCount(0);
   });
 });

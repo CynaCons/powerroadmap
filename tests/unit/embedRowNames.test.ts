@@ -23,7 +23,7 @@ import type { GanttDocument } from '../../src/types/document';
  * cut, which is what makes the arithmetic here checkable.
  */
 
-const LONG = 'Safety mechanisms, E2E and watchdog';
+const LONG = 'Failover, retries and circuit breakers';
 const WIDTH = 600;
 const GUTTER_W = Math.max(80, Math.min(180, Math.round(WIDTH * 0.22)));
 

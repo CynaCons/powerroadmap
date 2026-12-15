@@ -18,8 +18,8 @@ function doc(): GanttDocument {
   return {
     rows: [
       { id: 'sec', label: 'Platform', groupId: null },
-      { id: 'r1', label: 'MCAL', groupId: 'sec' },
-      { id: 'r2', label: 'BSW', groupId: 'sec' },
+      { id: 'r1', label: 'Database', groupId: 'sec' },
+      { id: 'r2', label: 'Backend', groupId: 'sec' },
       { id: 'loose', label: 'Loose', groupId: null },
     ],
     tasks: [{ id: 't1', rowId: 'r2', label: 'T', start: '2026-01-01', end: '2026-01-08', percentComplete: 0 }],

@@ -128,9 +128,9 @@ which would add the npm and Registry surfaces to the runbook.
 
 **Date:** 2026-10-23 · **Owner choice between two built alternatives**
 
-**Context.** Two colour strategies were drawn against the same 34-row AUTOSAR
+**Context.** Two colour strategies were drawn against the same 34-row sample
 plan: a hue per workstream, and a graphite field with colour reserved for the
-two regulated streams (ISO 26262, ISO 21434).
+two compliance-heavy streams (reliability, security).
 
 **Decision.** A hue per discipline. The stream palette lives in
 `global.css` as `--stream-1..8` and in `sample.ts`; the two must stay in step.

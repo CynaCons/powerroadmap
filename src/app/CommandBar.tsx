@@ -122,7 +122,7 @@ export function CommandBar() {
    * A new row joins the section the planner is working in (SRS-EDIT-082).
    *
    * It used to be `groupId: null` unconditionally, so a row added while a row
-   * inside "Platform — BSW and MCAL" was selected landed outside every
+   * inside "Platform — API and data" was selected landed outside every
    * section, at the end of the plan. Owner report 2026-10-30: "when I am in a
    * row, which is inside a section, and I do like create new row, or row
    * below, it should automatically include that row in the section."

@@ -16,7 +16,7 @@ describe('allocateLabels', () => {
 
   it('steps a colliding label above instead of dropping it', () => {
     // Two diamonds close enough that both labels cannot sit to the right.
-    const out = allocateLabels([cand('a', 100, 'Design freeze'), cand('b', 140, 'B-sample')]);
+    const out = allocateLabels([cand('a', 100, 'Design freeze'), cand('b', 140, 'Beta build')]);
     expect(out.get('a')?.placement).toBe('right');
     expect(out.get('b')?.placement).not.toBe('hidden');
     expect(out.get('b')?.placement).not.toBe('right');

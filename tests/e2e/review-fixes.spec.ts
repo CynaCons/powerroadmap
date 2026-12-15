@@ -16,7 +16,7 @@ test.describe('the details dialog edits what you picked', () => {
     // Selecting a row selects everything on it, so a dialog that inferred its
     // subject from the selection opened Task details and autofocused the
     // task's name — typing the row name renamed a package instead.
-    await page.locator('[data-pp-kind="row"][data-pp-id="row-mcal"]').click();
+    await page.locator('[data-pp-kind="row"][data-pp-id="row-dbmig"]').click();
     await page.locator('.cmdbar').getByLabel('Row details').click();
 
     const dialog = page.locator('[role="dialog"]');

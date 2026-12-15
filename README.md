@@ -23,9 +23,12 @@
   <a href="AGENTS.md">For agents: AGENTS.md</a>
 </p>
 
-![PowerRoadmap 2.41 on its sample plan: grouped rows with nesting rails, task bars with percent-complete fills, milestones, brackets, dependency arrows, a TODAY line and a gate review marker, and the tools panel on the right](docs/media/web-app-2.41.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/web-app-2.44-dark.png">
+  <img alt="PowerRoadmap 2.44 on its sample plan, the Pulse 2.0 platform launch: grouped rows with nesting rails, task bars with percent-complete fills, milestones, dependency arrows, a TODAY line and a gate review marker, and the tools panel on the right" src="docs/media/web-app-2.44.png">
+</picture>
 
-<sub>Captured from PowerRoadmap 2.41.0, as it opens.</sub>
+<sub>Captured from PowerRoadmap 2.44.2, as it opens.</sub>
 
 PowerRoadmap is a presentation-grade Gantt chart editor: task bars, milestones, brackets,
 dependency arrows, critical path, baselines, a today line and percent-complete fills, every

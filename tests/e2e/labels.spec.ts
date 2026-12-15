@@ -9,8 +9,8 @@ test.describe('milestone label placement', () => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
 
-    const ms = page.locator('[data-pp-kind="milestone"][data-pp-id="ms-swfreeze"]');
-    await expect(page.locator('[data-pp-leader="ms-swfreeze"]')).toHaveCount(0);
+    const ms = page.locator('[data-pp-kind="milestone"][data-pp-id="ms-designfreeze"]');
+    await expect(page.locator('[data-pp-leader="ms-designfreeze"]')).toHaveCount(0);
 
     await ms.click({ button: 'right', force: true });
     const menu = page.locator('[role="menu"]').first();
@@ -18,17 +18,17 @@ test.describe('milestone label placement', () => {
     await menu.getByRole('radio', { name: 'Above' }).click();
 
     // Above is off the line, so the label is bound back to its diamond.
-    await expect(page.locator('[data-pp-leader="ms-swfreeze"]')).toHaveCount(1);
+    await expect(page.locator('[data-pp-leader="ms-designfreeze"]')).toHaveCount(1);
   });
 
   test('right needs no leader, because it sits against its own marker', async ({ page }) => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
 
-    const ms = page.locator('[data-pp-kind="milestone"][data-pp-id="ms-swfreeze"]');
+    const ms = page.locator('[data-pp-kind="milestone"][data-pp-id="ms-designfreeze"]');
     await ms.click({ button: 'right', force: true });
     await page.locator('[role="menu"]').first().getByRole('radio', { name: 'Right' }).click();
-    await expect(page.locator('[data-pp-leader="ms-swfreeze"]')).toHaveCount(0);
+    await expect(page.locator('[data-pp-leader="ms-designfreeze"]')).toHaveCount(0);
   });
 });
 
@@ -45,7 +45,7 @@ test.describe('dragging a label', () => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
 
-    const label = page.locator('[data-pp-kind="label"][data-pp-id="ms-swfreeze"]');
+    const label = page.locator('[data-pp-kind="label"][data-pp-id="ms-designfreeze"]');
     await expect(label).toHaveCount(1);
     const before = await label.boundingBox();
     if (!before) throw new Error('label has no box');
@@ -61,14 +61,14 @@ test.describe('dragging a label', () => {
     expect(Math.round(after.y - before.y)).toBeLessThan(-20);
 
     // A label that has been moved always keeps a leader back to its marker.
-    await expect(page.locator('[data-pp-leader="ms-swfreeze"]')).toHaveCount(1);
+    await expect(page.locator('[data-pp-leader="ms-designfreeze"]')).toHaveCount(1);
   });
 
   test('picking a position releases a dragged label', async ({ page }) => {
     await page.goto('/');
     await page.locator('.chart-area svg').first().waitFor({ state: 'visible' });
 
-    const label = page.locator('[data-pp-kind="label"][data-pp-id="ms-swfreeze"]');
+    const label = page.locator('[data-pp-kind="label"][data-pp-id="ms-designfreeze"]');
     const home = await label.boundingBox();
     if (!home) throw new Error('label has no box');
     await page.mouse.move(home.x + home.width / 2, home.y + home.height / 2);
@@ -76,7 +76,7 @@ test.describe('dragging a label', () => {
     await page.mouse.move(home.x + home.width / 2 + 70, home.y + home.height / 2 - 40, { steps: 6 });
     await page.mouse.up();
 
-    await page.locator('[data-pp-kind="milestone"][data-pp-id="ms-swfreeze"]').click({ button: 'right', force: true });
+    await page.locator('[data-pp-kind="milestone"][data-pp-id="ms-designfreeze"]').click({ button: 'right', force: true });
     await page.locator('[role="menu"]').first().getByRole('radio', { name: 'Right' }).click();
 
     const back = await label.boundingBox();

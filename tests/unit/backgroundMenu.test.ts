@@ -85,8 +85,8 @@ describe('a row from the chart (SRS-EDIT-060)', () => {
     act(() => {
       useDocumentStore.getState().setDocument(
         doc([
-          { id: 'r1', label: 'BSW', groupId: null },
-          { id: 'r2', label: 'MCAL', groupId: null },
+          { id: 'r1', label: 'Backend', groupId: null },
+          { id: 'r2', label: 'Database', groupId: null },
         ]),
       );
     });
@@ -109,7 +109,7 @@ describe('a row from the chart (SRS-EDIT-060)', () => {
       useDocumentStore.getState().setDocument(
         doc([
           { id: 'sec', label: 'Phase 1', groupId: null },
-          { id: 'r1', label: 'BSW', groupId: 'sec' },
+          { id: 'r1', label: 'Backend', groupId: 'sec' },
         ]),
       );
     });

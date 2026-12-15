@@ -34,7 +34,7 @@ async function ready(page: Page) {
  *
  * The shipped sample puts milestones on their package's end date, so five rows
  * take a second lane and stand 72px rather than 36px. Four of those sit above
- * the last bar — the fifth is the Sample builds row itself, whose bars are on
+ * the last bar — the fifth is the Release builds row itself, whose bars are on
  * lane 0 either way — so sharing the band takes 4 x ROW_HEIGHT out of the
  * distance between the first bar and the last.
  */
@@ -78,7 +78,7 @@ test.describe('overlapping bars (SRS-LAY-024)', () => {
     await expect(group.getByRole('radio', { name: 'Own line' })).toHaveAttribute('aria-checked', 'true');
 
     const stacked = await planDepth(page);
-    expect(await sameBand(page, 'task-swarch', 'ms-swfreeze')).toBe(false);
+    expect(await sameBand(page, 'task-svcdesign', 'ms-designfreeze')).toBe(false);
 
     await group.getByRole('radio', { name: 'Same line' }).click();
     await expect(group.getByRole('radio', { name: 'Same line' })).toHaveAttribute('aria-checked', 'true');
@@ -86,7 +86,7 @@ test.describe('overlapping bars (SRS-LAY-024)', () => {
 
     // And the thing the setting is actually for: the milestone that was
     // pushed into a second lane now sits on its task's own band.
-    expect(await sameBand(page, 'task-swarch', 'ms-swfreeze')).toBe(true);
+    expect(await sameBand(page, 'task-svcdesign', 'ms-designfreeze')).toBe(true);
 
     await group.getByRole('radio', { name: 'Own line' }).click();
     expect(await planDepth(page)).toBe(stacked);
