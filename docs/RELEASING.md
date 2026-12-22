@@ -129,7 +129,7 @@ happens on its own. Verifying the published bytes (step 8) and the ledger
 
 `deploy-site.yml` publishes `site/` on any push to `main` that touches it, or
 `dist-template/`. The landing page is static HTML on the shared Power tools site
-system (`site/family/`, identical in all eight Power tools repos); the workflow
+system (`site/family/`, identical in all nine Power tools repos); the workflow
 adds the committed single-file build as the live app at `/app/`.
 
 ## When a publish fails
