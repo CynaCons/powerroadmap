@@ -80,11 +80,11 @@ shared spec for every Power tools app (shipping form, update flow, header and
 logo, Settings, toolbars, panels, theme, agent bridge, MCP parity) and lists
 where this app still differs. Update its lines for this app when you change them.
 
-PowerRoadmap is run the **PowerFlow** way. PowerFlow is the method — one
-method, ten rules, two tools — and it lives in the `powerflow` skill, not in
-this file. Read it there and follow it. This file holds only what is specific
-to *this* project: the focus, the commands, the gates, and the rules PowerFlow
-leaves to the project to decide.
+PowerRoadmap is run the **PowerFlow** way. Load the
+[`powerflow` skill](https://github.com/CynaCons/PowerFlow/blob/main/skills/powerflow/SKILL.md)
+when you start a piece of work. It is guidance for reading the request, planning
+and checking. This file holds what is specific to *this* project: the focus, the
+commands, the gates and the project's own rules, which win where the two differ.
 
 Claude reads `CLAUDE.md`, which delegates here. Codex and other CLI agents read
 this file directly.
@@ -161,8 +161,7 @@ edit: powerplan cannot renumber a duplicate iteration version, and
 ## Requirements — SRS rows before code
 
 **This project keeps its SRS in `spec/`, not `docs/srs/`** (DECISIONS.md D2).
-The ID scheme `SRS-<FEAT>-NNN` already matches PowerFlow canon; only the
-directory differs, and `spec/` is the audited layer both implementations trace
+The ID scheme is `SRS-<FEAT>-NNN`, and `spec/` is the audited layer both implementations trace
 to.
 
 - `spec/srs/` — shared requirements. `spec/srs-web/` — web-only.
