@@ -1,0 +1,43 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.3.schema.json",
+  "manifest_version": "0.3",
+  "name": "powerroadmap",
+  "display_name": "PowerRoadmap",
+  "version": "0.0.0",
+  "description": "Build and edit a live PowerRoadmap Gantt chart: rows, tasks, milestones and dependencies",
+  "long_description": "PowerRoadmap makes calendar-true Gantt charts in a single HTML file. This server connects your agent to the chart open in your browser. Download PowerRoadmap.html from https://github.com/CynaCons/powerroadmap/releases/latest, open it from disk and tick Settings > Agent bridge.",
+  "author": {
+    "name": "CynaCons",
+    "url": "https://github.com/CynaCons"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CynaCons/powerroadmap"
+  },
+  "homepage": "https://cynacons.github.io/powerroadmap/",
+  "documentation": "https://github.com/CynaCons/powerroadmap#readme",
+  "support": "https://github.com/CynaCons/powerroadmap/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server.mjs"
+      ]
+    }
+  },
+  "tools_generated": true,
+  "license": "MIT",
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20"
+    }
+  }
+}

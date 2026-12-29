@@ -39,6 +39,10 @@ jobs:
     # web-ci.yml on main and PRs. Publishing only proves the committed
     # single-file artifact can be reproduced and uploaded.
     timeout-minutes: 10
+    outputs:
+      skip: ${{ steps.v.outputs.skip }}
+      tag: ${{ steps.v.outputs.tag }}
+      sha: ${{ steps.v.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -122,3 +126,15 @@ jobs:
 
             Your plan is saved inside the file itself — save a personalized copy and
             reopen it anywhere.
+
+  # The MCP server as a bundle on this release, listed on the MCP Registry.
+  mcp-registry:
+    needs: build
+    if: needs.build.outputs.skip != 'true'
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/mcp-registry.yml
+    with:
+      tag: ${{ needs.build.outputs.tag }}
+      ref: ${{ needs.build.outputs.sha }}

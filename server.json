@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.CynaCons/powerroadmap",
+  "title": "PowerRoadmap",
+  "description": "Build and edit a live PowerRoadmap Gantt chart: rows, tasks, milestones and dependencies",
+  "websiteUrl": "https://cynacons.github.io/powerroadmap/",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/CynaCons/powerroadmap/main/mcpb/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/CynaCons/powerroadmap",
+    "source": "github"
+  },
+  "version": "2.44.2"
+}
