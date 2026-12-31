@@ -115,6 +115,8 @@ interface FakePage {
   /** Answer the next call after `delayMs`, so a test can hold the lease open. */
   answer: (handler: (method: string) => unknown, delayMs?: number) => void;
   closed: () => boolean;
+  /** Send a raw message, for clients that do not behave like the page. */
+  send: (payload: unknown) => void;
 }
 
 /**
@@ -214,6 +216,7 @@ async function fakePage(port: number, options: { origin?: string } = {}): Promis
     frames,
     answer(next, delayMs = 0) { handler = next; delay = delayMs; },
     closed: () => closed,
+    send,
   };
 }
 
@@ -388,6 +391,27 @@ describe('bridge server topology (SRS-ABR-070/071/072/007)', () => {
     // a foreign origin is refused outright (SRS-ABR-040/044).
     await expect(fakePage(port, { origin: 'https://evil.example' })).rejects.toThrow(/403/);
   }, 20000);
+
+  // SRS-ABR-046. A sandboxed frame on any site sends `Origin: null`, exactly as
+  // the plan opened from disk does, so the origin check alone lets it in.
+  it.each(['null', 'http://localhost:5180'])(
+    'refuses to let a browser page (origin %s) join as an agent',
+    async (origin) => {
+      const port = portFor();
+      const hub = startServer(port, 'first');
+      await until(() => hub.stderr().includes('hub: listening'), 5000, 'the hub to listen');
+
+      const intruder = await fakePage(port, { origin });
+      intruder.send({ type: 'peer-hello', agentId: 'x', label: 'intruder' });
+      intruder.send({ type: 'peer-request', reqId: 1, name: 'get_document', args: {} });
+      await until(() => intruder.closed(), 5000, 'the hub to hang up');
+
+      expect(intruder.frames.some((f) => f.type === 'peer-welcome')).toBe(false);
+      expect(intruder.frames.some((f) => f.type === 'peer-response')).toBe(false);
+      expect(hub.stderr()).toContain('refused a browser page');
+    },
+    20000,
+  );
 
   // SRS-ABR-074: attached is not the same as working. The page is told who has
   // called a tool, so it can name those agents and only count the rest.
