@@ -1305,6 +1305,13 @@ Four questions the prototypes must put in front of the owner, because they are v
 - [x] New README hero (light and dark) and site screenshot from the running app [agent: claude]
 - [x] Release v2.44.2 and verify the published bytes [agent: claude]
 
+### v2.44.3 — No web page joins as an agent (COMPLETE)
+**Goal:** A browser page can no longer reach the plan through the agent bridge by calling itself an agent. Found while fixing the same gap in PowerScroll and PowerBoard, which the owner asked to fix and release (2026-12-31).
+- [x] Reproduce it as a failing unit test: a client with `Origin: null` joined as an agent [agent: claude-opus-5-6]
+- [x] SRS-ABR-046: a connection that sent an Origin never becomes an agent; two unit cases pass [agent: claude-opus-5-6]
+- [x] The MCP server introduces itself as `powerroadmap` instead of an old internal name [agent: claude-opus-5-6]
+- [x] Release v2.44.3 and verify the published bytes [agent: claude-opus-5-6]
+
 # Backlog (High-level, unscheduled — product & long-horizon only)
 - Cloud / sharing edition
 - Excel/CSV linking, resource swimlanes, baselines, AI assist, collaboration

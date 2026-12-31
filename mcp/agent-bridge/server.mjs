@@ -470,7 +470,7 @@ httpServer.on('upgrade', (req, socket) => {
       `Sec-WebSocket-Accept: ${accept}\r\n\r\n`,
   );
 
-  const client = { socket, id: null, meta: {}, lastSeen: Date.now(), tokenless, kind: null };
+  const client = { socket, id: null, meta: {}, lastSeen: Date.now(), tokenless, fromBrowser: origin !== undefined, kind: null };
 
   // Fragmentation, masking and control frames are the codec's problem;
   // see mcp/agent-bridge/frames.mjs for why that is a module of its own.
@@ -538,6 +538,15 @@ function handleClientMessage(client, raw, socket) {
   // 'hello'. Both arrive on the same port, which is the whole point of the
   // election (SRS-ABR-070).
   if (message.type === 'peer-hello') {
+    // Browsers always send an Origin on a WebSocket; an MCP process sends none.
+    // So a client that has one is a page, and a page is never an agent. Without
+    // this, a sandboxed frame on any site (`Origin: null`) could read and edit
+    // the plan as a peer (SRS-ABR-046).
+    if (client.fromBrowser) {
+      log('refused a browser page that tried to join as an agent');
+      socket.end();
+      return;
+    }
     client.kind = 'peer';
     peers.set(client, {
       agentId: String(message.agentId ?? '').slice(0, 32),
@@ -964,7 +973,7 @@ process.stdin.on('data', (chunk) => {
         mcpResult(request.id, {
           protocolVersion: '2024-11-05',
           capabilities: { tools: {} },
-          serverInfo: { name: 'powerplanner-web-bridge', version: '1.0.0' },
+          serverInfo: { name: 'powerroadmap', version: '1.0.0' },
         });
         break;
       case 'tools/list':
