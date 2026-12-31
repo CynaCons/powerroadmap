@@ -1376,3 +1376,4 @@ See git for full historical web iterations (v0–v2).
 - Rows reorder by dragging them in the row list
 - The e2e harness reaps its browser processes instead of starving the machine
 - Add row above a section makes a child that sits above its own section
+- Judge PowerFlow after the owner's next few requests, from what they had to correct [agent: claude-opus-5.6]

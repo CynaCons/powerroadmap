@@ -81,10 +81,11 @@ logo, Settings, toolbars, panels, theme, agent bridge, MCP parity) and lists
 where this app still differs. Update its lines for this app when you change them.
 
 PowerRoadmap is run the **PowerFlow** way. Load the
-[`powerflow` skill](https://github.com/CynaCons/PowerFlow/blob/main/skills/powerflow/SKILL.md)
-when you start a piece of work. It is guidance for reading the request, planning
-and checking. This file holds what is specific to *this* project: the focus, the
-commands, the gates and the project's own rules, which win where the two differ.
+[`powerflow` skill](.claude/skills/powerflow/SKILL.md) when you start a piece of
+work. What the project has learned is in [knowledge/INDEX.md](knowledge/INDEX.md).
+The skill is guidance for reading the request, planning and checking. This file
+holds what is specific to *this* project: the focus, the commands, the gates and
+the project's own rules, which win where the two differ.
 
 Claude reads `CLAUDE.md`, which delegates here. Codex and other CLI agents read
 this file directly.
@@ -357,10 +358,11 @@ default arrow.
 
 ## Memories and decisions
 
-- [`docs/agents/memories/`](docs/agents/memories/) — one dated fact per heading,
-  corrected in place, for anything the next agent would otherwise rediscover: a
-  platform trap, a build quirk, a measurement that must match. Never task
-  status, secrets, or SRS copies.
+- [`knowledge/`](knowledge/INDEX.md) — what the next agent would otherwise
+  rediscover, one file per domain: a platform trap, a build quirk, a measurement
+  that must match. New domains go here; the two older files stay in
+  [`docs/agents/memories/`](docs/agents/memories/) and are listed in the index.
+  Never task status, secrets, or SRS copies.
 - [`DECISIONS.md`](DECISIONS.md) — a choice between alternatives with lasting
   consequences: context, decision, and what would reopen it.
 - `docs/agents/context/<slice>.md` — the slice brief, deleted when the SRS and
