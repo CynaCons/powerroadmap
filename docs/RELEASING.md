@@ -138,3 +138,15 @@ Do not overwrite, retag, or guess. Record which surfaces succeeded, correct
 forward with a new version where required, and resume from the first incomplete
 surface. Record the new failure mode here and as a memory in
 `docs/agents/memories/`.
+
+## MCP Registry
+
+`.github/workflows/mcp-registry.yml` runs after every release. It packs the MCP server as `powerroadmap.mcpb`
+(`mcpb/`), starts it from the bundle to check that it answers, attaches it to the GitHub Release and
+lists that version on the [MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.CynaCons/powerroadmap`. No npm or PyPI account is involved. `server.json` holds the name, title and
+description; the workflow fills in the version, the bundle's URL and its SHA-256.
+
+For a release that exists already, run the workflow by hand with its tag. `publish=false` only builds
+and tests. A registry version can't be changed once published: fix a mistake with a new version.
+`mcpb/bundle.mjs` is the same file in every Power tools repository.
