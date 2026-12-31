@@ -122,6 +122,10 @@ equivalent of.
 **What would reopen it.** Shipping the agent bridge as an installable package,
 which would add the npm and Registry surfaces to the runbook.
 
+**Update, 2026-12-31.** Reopened in part at the owner's request: each release now
+carries the bridge as `powerroadmap.mcpb`, listed on the MCP Registry. npm is
+still not a surface.
+
 ---
 
 ## D6 — One hue per discipline, not colour reserved for risk
