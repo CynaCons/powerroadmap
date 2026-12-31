@@ -25,7 +25,7 @@ are left as they were observed; the old name still resolves.
 | `package.json` | `2.35.0` — matches | repo |
 | `dist-template/index.html` | tracked and rebuilt at the tag; blob and on-disk digests agree and `git status` is clean | repo |
 | npm | not a surface — nothing published | DECISIONS.md D5 |
-| MCP Registry | not a surface — nothing published | DECISIONS.md D5 |
+| MCP Registry | `io.github.CynaCons/powerroadmap@2.44.2`, active, latest, published 2026-12-31. It points at `powerroadmap.mcpb` on release `v2.44.2` (36,235 bytes, `a8160c94dd9e969aa02b302b547de87c6d8ee764f807aeb0defd11c550933873`). Never replace that file: the entry holds its hash | registry API, downloaded asset hashed 2026-12-31 |
 
 ### The update routes, re-measured at v2.35.0
 

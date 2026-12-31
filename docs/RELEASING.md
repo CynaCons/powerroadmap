@@ -22,10 +22,8 @@ The format mirrors PowerScroll's, by owner directive — see
 Do not release merely because a version-looking file changed. First work out
 which deployed surface consumes it.
 
-**Not surfaces yet.** PowerRoadmap publishes nothing to npm and nothing to the
-MCP Registry. If the `powerplanner-web` agent bridge ever ships as an
-installable package, this runbook gains those two surfaces and their ordering
-rules — see PowerScroll's runbook for the shape.
+**MCP Registry since 2026-12-31**, through a bundle on the GitHub Release; see
+[MCP Registry](#mcp-registry) below. Nothing is published to npm.
 
 **The bridge ships inside the app.** Since v2.36.0 the agent bridge travels with
 every build, the portable single file included (SRS-ABR-052, superseding
