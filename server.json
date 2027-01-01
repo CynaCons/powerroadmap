@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.CynaCons/powerroadmap",
-  "title": "PowerRoadmap",
+  "title": "PowerRoadmap: Gantt charts you build with your AI agents",
   "description": "Build and edit a live PowerRoadmap Gantt chart: rows, tasks, milestones and dependencies",
   "websiteUrl": "https://cynacons.github.io/powerroadmap/",
   "icons": [
@@ -17,5 +17,5 @@
     "url": "https://github.com/CynaCons/powerroadmap",
     "source": "github"
   },
-  "version": "2.44.3"
+  "version": "2.44.4"
 }
